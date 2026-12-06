@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Megaphone, Pencil, Plus } from 'lucide-react';
+import { HandHeart, Megaphone, Pencil, Plus } from 'lucide-react';
 import { members, type Member, type Prayer } from '../lib/devotion';
 
 export function Notice({ notice, ready, save }: { notice: string; ready: boolean; save: (message: string) => Promise<void> }) {
@@ -54,7 +54,7 @@ export function PrayerList({ member, prayers, ready, add }: { member: Member; pr
   }
 
   return <section className="dev-card dev-prayers" aria-labelledby="prayer-title">
-    <h2 id="prayer-title"><span aria-hidden="true">🙏</span> 이번 주 나의 기도제목</h2>
+    <h2 id="prayer-title"><HandHeart size={20} aria-hidden="true" /> 이번 주 나의 기도제목</h2>
     <form className="dev-prayer-form" onSubmit={submit}>
       <label className="sr-only" htmlFor="prayer-draft">새 기도제목</label><input id="prayer-draft" name="prayer" autoComplete="off" placeholder="새로운 기도제목을 입력해 주세요" value={draft} onChange={e => { setDraft(e.target.value); setError(''); setSaved(false); }} maxLength={300} required disabled={busy} />
       <button className="dev-primary" disabled={!ready || busy}><Plus size={16} aria-hidden="true" /> {busy ? '저장 중…' : '추가'}</button>
