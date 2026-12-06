@@ -24,7 +24,7 @@ app.get('/devotion', async c => {
     db.prepare('SELECT message FROM devotion_notice WHERE id = 1'),
     db.prepare('SELECT id, message, done, created_at FROM devotion_goals ORDER BY created_at, id'),
   ]);
-  return c.json({ checks: checks.results.slice(0, checks.results.length), prayers: prayers.results, notice: (notice.results[0] as { message: string } | undefined)?.message ?? '', goals: goals.results });
+  return c.json({ checks: checks.results as Check[], prayers: prayers.results as Prayer[], notice: (notice.results[0] as { message: string } | undefined)?.message ?? '', goals: goals.results as Goal[] });
 });
 
 app.post('/devotion/goals', async c => {
