@@ -79,6 +79,14 @@ export default function Home() {
     const { prayer } = await api<{ prayer: Prayer }>('/api/devotion/prayers', { method: 'POST', body: JSON.stringify({ week, member, message }) });
     updateData(old => ({ ...old, prayers: [...old.prayers, prayer] }));
   }
+  async function editPrayer(prayer: Prayer, message: string) {
+    const { prayer: updated } = await api<{ prayer: Prayer }>('/api/devotion/prayers', { method: 'PATCH', body: JSON.stringify({ id: prayer.id, member, message }) });
+    updateData(old => ({ ...old, prayers: old.prayers.map(item => item.id === prayer.id ? updated : item) }));
+  }
+  async function deletePrayer(prayer: Prayer) {
+    await api('/api/devotion/prayers', { method: 'DELETE', body: JSON.stringify({ id: prayer.id, member }) });
+    updateData(old => ({ ...old, prayers: old.prayers.filter(item => item.id !== prayer.id) }));
+  }
   async function saveNotice(message: string) {
     const { notice } = await api<{ notice: string }>('/api/devotion/notice', { method: 'PUT', body: JSON.stringify({ message }) });
     updateData(old => ({ ...old, notice }));
@@ -90,6 +98,14 @@ export default function Home() {
   async function toggleGoal(goal: Goal, done: boolean) {
     await api('/api/devotion/goals', { method: 'PUT', body: JSON.stringify({ id: goal.id, done }) });
     updateData(old => ({ ...old, goals: old.goals.map(item => item.id === goal.id ? { ...item, done } : item) }));
+  }
+  async function editGoal(goal: Goal, message: string) {
+    const { goal: updated } = await api<{ goal: Goal }>('/api/devotion/goals', { method: 'PATCH', body: JSON.stringify({ id: goal.id, message }) });
+    updateData(old => ({ ...old, goals: old.goals.map(item => item.id === goal.id ? updated : item) }));
+  }
+  async function deleteGoal(goal: Goal) {
+    await api('/api/devotion/goals', { method: 'DELETE', body: JSON.stringify({ id: goal.id }) });
+    updateData(old => ({ ...old, goals: old.goals.filter(item => item.id !== goal.id) }));
   }
 
   return <div className="dev-page" style={accentStyle(colorMode) as CSSProperties}>
@@ -103,15 +119,13 @@ export default function Home() {
     </div></header>
     {!goalsPage && !monthly && <div className="dev-weekbar"><div className="dev-container dev-week-inner">{status ? <><button type="button" onClick={() => { setMonth(m => m); moveWeek(-1); }}><ChevronLeft size={18} />이전 주</button><strong>{dateLabel(week)} (주일) ~ {dateLabel(last).slice(last.slice(0, 4) === week.slice(0, 4) ? 5 : 0)} (토)</strong><button type="button" onClick={() => moveWeek(1)}>다음 주<ChevronRight size={18} /></button></> : <><button type="button" onClick={() => moveWeek(-1)}><ChevronLeft size={18} />이전 주</button><strong>{dateLabel(week)} <span className="dev-range-day">(주일)</span> ~ {dateLabel(last).slice(last.slice(0, 4) === week.slice(0, 4) ? 5 : 0)} <span className="dev-range-day">(토)</span></strong><button type="button" onClick={() => moveWeek(1)}>다음 주<ChevronRight size={18} /></button></>}</div></div>}
     <main id="dev-main" className="dev-container dev-main">
-      <nav aria-label="경건 메뉴" className="dev-nav"><NavLink to="/" end>경건습관</NavLink><NavLink to="/status">경건현황</NavLink><NavLink to="/2027">2027</NavLink></nav>
       <section className="dev-theme-box" aria-label="2.54cm 주제 문구"><strong>2.54cm</strong><p>그리스도께서 자신의 것이라 선언하지 않는 삶의 영역은 1인치도 없다.</p></section>
       <section className="dev-scripture-box"><p className="dev-scripture-verse">“너희가 도리어 말하기를 주의 뜻이면 우리가 살기도 하고 이것이나 저것을 하리라 할 것이거늘 [약 4:15]”</p><p>우리가 살아가는 현실은 하나님의 통치 아래 있다. 직장과 가정, 관계와 재정, 기쁨과 고난, 반복되는 평범한 일상까지 모두 그리스도의 주권 아래 있다. 하나님을 사랑하고 예배하는 것은 현실을 외면하는 일이 아니라 현실을 가장 바르게 살아가는 일이다.</p></section>
+      <nav aria-label="경건 메뉴" className="dev-nav"><NavLink to="/" end>경건습관</NavLink><NavLink to="/status">경건현황</NavLink><NavLink to="/2027">2027</NavLink></nav>
       {error && <div className="dev-notice dev-error" role="alert">{error} <button type="button" className="dev-outline" onClick={() => { setError(''); setAttempt(i => i + 1); }}>다시 불러오기</button></div>}
-      {goalsPage ? <Goals goals={data.goals} ready={ready} add={addGoal} toggle={toggleGoal} /> : monthly ? <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} /> : status ? <TeamStatus day={days[dayIndex]} today={today} has={has} ready={ready} selectDay={setDayIndex} month={month} setMonth={setMonth} /> : <>
-        <Notice notice={data.notice} ready={ready} save={saveNotice} />
+      {goalsPage ? <><Notice notice={data.notice} ready={ready} save={saveNotice} /><PrayerList key={week} member={member} prayers={data.prayers} ready={ready} add={addPrayer} edit={editPrayer} remove={deletePrayer} /><Goals goals={data.goals} ready={ready} add={addGoal} toggle={toggleGoal} edit={editGoal} remove={deleteGoal} /></> : monthly ? <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} /> : status ? <TeamStatus day={days[dayIndex]} today={today} has={has} ready={ready} selectDay={setDayIndex} month={month} setMonth={setMonth} /> : <>
         <WeeklyTracker name={selected.name} role={selected.role} member={member} days={days} has={has} ready={ready} pending={(habit, day) => day > today || pending.has(checkKey({ habit, day, member }))} toggle={(habit, day, next) => { void toggle(habit, day, next); }} />
         {writeError && <p className="dev-error" role="alert">{writeError} 다시 체크해 주세요.</p>}
-        <PrayerList key={`${week}/${member}`} member={member} prayers={data.prayers} ready={ready} add={addPrayer} />
         <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} />
       </>}
     </main>
