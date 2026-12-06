@@ -1,34 +1,78 @@
 import { useState, type FormEvent } from 'react';
-import { HandHeart, Megaphone, Pencil, Plus, Save, Trash2 } from 'lucide-react';
-import { members, type Member, type Prayer } from '../lib/devotion';
+import { ChevronDown, HandHeart, Megaphone, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { members, type Member, type NoticeRecord, type Prayer } from '../lib/devotion';
 
-export function Notice({ notice, ready, save }: { notice: string; ready: boolean; save: (message: string) => Promise<void> }) {
-  const [editing, setEditing] = useState(false);
+export function Notice({ notices, ready, add, edit, remove }: {
+  notices: NoticeRecord[]; ready: boolean;
+  add: (message: string) => Promise<void>;
+  edit: (notice: NoticeRecord, message: string) => Promise<void>;
+  remove: (notice: NoticeRecord) => Promise<void>;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const current = notices[0];
+  const editingNotice = notices.find(item => item.id === editingId);
 
+  function beginNew() { setCreating(true); setEditingId(null); setDraft(''); setError(''); setSaved(false); }
+  function beginEdit(notice: NoticeRecord) { setCreating(false); setEditingId(notice.id); setDraft(notice.message); setError(''); setSaved(false); }
+  function cancelEdit() { setCreating(false); setEditingId(null); setDraft(''); setError(''); }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fields = new FormData(e.currentTarget);
-    const message = String(fields.get('message') ?? '').trim();
+    const message = draft.trim();
     if (!message) { setError('공지 내용을 입력해 주세요.'); return; }
     setBusy(true); setError('');
-    try { await save(message); setEditing(false); setSaved(true); }
+    try {
+      if (creating) await add(message);
+      else if (editingNotice) await edit(editingNotice, message);
+      setCreating(false); setEditingId(null); setDraft(''); setSaved(true);
+    } catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function deleteNotice(notice: NoticeRecord) {
+    if (!window.confirm('이 공지사항을 삭제할까요?')) return;
+    setBusy(true); setError('');
+    try { await remove(notice); if (editingId === notice.id) cancelEdit(); }
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
+  function dateText(value: string) {
+    return new Date(value).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+  function renderNotice(notice: NoticeRecord, archived = false) {
+    return <article key={notice.id} className={archived ? 'dev-notice-archive-item' : 'dev-notice-current'}>
+      <p className="dev-notice-date">작성일 · {dateText(notice.created_at)}</p>
+      <p className="dev-notice-text">{notice.message}</p>
+      <div className="dev-notice-item-actions">
+        <button type="button" className="dev-outline" disabled={!ready || busy} onClick={() => beginEdit(notice)}><Pencil size={13} aria-hidden="true" /> 수정</button>
+        <button type="button" className="dev-outline" disabled={!ready || busy} onClick={() => void deleteNotice(notice)}><Trash2 size={13} aria-hidden="true" /> 삭제</button>
+      </div>
+    </article>;
+  }
 
   return <section className="dev-notice" aria-labelledby="notice-title">
-    <div className="dev-card-heading"><h2 id="notice-title"><Megaphone size={18} aria-hidden="true" /> 공지사항</h2>
-      {!editing && <button className="dev-outline" type="button" disabled={!ready} onClick={() => { setError(''); setSaved(false); setEditing(true); }}><Pencil size={14} aria-hidden="true" /> 공지 수정</button>}
+    <div className="dev-notice-heading">
+      <h2 id="notice-title"><Megaphone size={18} aria-hidden="true" /> 공지사항</h2>
+      <div className="dev-notice-heading-actions">
+        {notices.length > 1 && <button type="button" className="dev-outline dev-notice-toggle" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? '이전 공지 접기' : `이전 공지 ${notices.length - 1}개`} <ChevronDown size={15} aria-hidden="true" /></button>}
+        <button type="button" className="dev-outline" disabled={!ready || busy} onClick={beginNew}><Plus size={14} aria-hidden="true" /> 새 공지</button>
+      </div>
     </div>
-    {editing ? <form className="dev-notice-form" onSubmit={submit}>
-      <p className="dev-muted" id="notice-edit-help">저장하면 이 화면을 보는 모든 사람에게 바뀐 공지가 보여요.</p>
-      <label htmlFor="notice-message">공지 내용</label><textarea id="notice-message" name="message" autoComplete="off" aria-describedby="notice-edit-help" rows={3} maxLength={1200} defaultValue={notice} required onChange={() => setError('')} />
+    {creating || editingId ? <form className="dev-notice-form" onSubmit={submit}>
+      <p className="dev-muted" id="notice-edit-help">{creating ? '새 공지를 등록하면 이전 공지는 목록 안에 보관돼요.' : '공지 내용을 수정해 주세요.'}</p>
+      <label htmlFor="notice-message">공지 내용</label>
+      <textarea id="notice-message" name="message" autoComplete="off" aria-describedby="notice-edit-help" rows={3} maxLength={1200} value={draft} onChange={event => { setDraft(event.target.value); setError(''); }} required />
       {error && <p className="dev-error" role="alert">{error}</p>}
-      <div className="dev-form-actions"><button type="button" className="dev-outline" disabled={busy} onClick={() => setEditing(false)}>취소</button><button className="dev-primary" disabled={busy}>{busy ? '저장 중…' : '공지 저장'}</button></div>
-    </form> : <p className="dev-notice-text">{notice || (ready ? '아직 등록된 공지가 없어요.' : '공지를 불러오는 중이에요.')}</p>}
+      <div className="dev-form-actions"><button type="button" className="dev-outline" disabled={busy} onClick={cancelEdit}>취소</button><button className="dev-primary" disabled={busy || !draft.trim()}>{busy ? '저장 중…' : creating ? '공지 등록' : '수정 저장'}</button></div>
+    </form> : <>
+      {current ? renderNotice(current) : <p className="dev-notice-text">{ready ? '아직 등록된 공지가 없어요.' : '공지를 불러오는 중이에요.'}</p>}
+      {expanded && notices.length > 1 && <div className="dev-notice-archive" aria-label="이전 공지사항">{notices.slice(1).map(notice => renderNotice(notice, true))}</div>}
+    </>}
+    {error && !(creating || editingId) && <p className="dev-error" role="alert">{error}</p>}
     {saved && <p className="dev-feedback" role="status">공지를 저장했어요.</p>}
   </section>;
 }
