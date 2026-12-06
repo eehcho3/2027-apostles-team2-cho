@@ -6,11 +6,11 @@ import { Notice, PrayerList } from '../components/DevotionForms';
 import { Goals } from '../components/Goals';
 import { MonthlyProgress, TeamStatus, WeeklyTracker } from '../components/DevotionViews';
 import { api } from '../lib/api';
-import { asDate, checkKey, dateLabel, dateRange, leader, members, monthStart, shiftDay, todayKorea, weekStart, type Check, type DevotionData, type Goal, type Habit, type Member, type Prayer } from '../lib/devotion';
+import { asDate, checkKey, dateLabel, dateRange, leader, members, monthStart, shiftDay, todayKorea, weekStart, type Check, type DevotionData, type Goal, type Habit, type Member, type NoticeRecord, type Prayer } from '../lib/devotion';
 import { accentStyle, colorModes, initialColorMode, rememberColorMode, type ColorMode } from '../lib/devotionColors';
 import './devotion.css';
 
-const empty: DevotionData = { checks: [], prayers: [], notice: '', goals: [] };
+const empty: DevotionData = { checks: [], prayers: [], notices: [], goals: [] };
 const memberStorage = 'devotion-member:v1';
 function initialMember(): Member {
   try { return members.find(item => item.id === localStorage.getItem(memberStorage))?.id ?? leader.id; }
@@ -43,7 +43,7 @@ export default function Home() {
   useEffect(() => {
     const controller = new AbortController();
     void api<DevotionData>(`/api/devotion?week=${week}&month=${month}`, { signal: controller.signal })
-      .then(result => { if (!controller.signal.aborted) setLoaded({ key: requestKey, data: { ...empty, ...result, goals: result.goals ?? [] } }); })
+      .then(result => { if (!controller.signal.aborted) setLoaded({ key: requestKey, data: { ...empty, ...result, goals: result.goals ?? [], notices: result.notices ?? [] } }); })
       .catch(() => { if (!controller.signal.aborted) setError('기록을 불러오지 못했어요.'); });
     return () => controller.abort();
   }, [week, month, requestKey, attempt]);
@@ -87,9 +87,17 @@ export default function Home() {
     await api('/api/devotion/prayers', { method: 'DELETE', body: JSON.stringify({ id: prayer.id, member }) });
     updateData(old => ({ ...old, prayers: old.prayers.filter(item => item.id !== prayer.id) }));
   }
-  async function saveNotice(message: string) {
-    const { notice } = await api<{ notice: string }>('/api/devotion/notice', { method: 'PUT', body: JSON.stringify({ message }) });
-    updateData(old => ({ ...old, notice }));
+  async function addNotice(message: string) {
+    const { notice } = await api<{ notice: NoticeRecord }>('/api/devotion/notices', { method: 'POST', body: JSON.stringify({ message }) });
+    updateData(old => ({ ...old, notices: [notice, ...old.notices] }));
+  }
+  async function editNotice(notice: NoticeRecord, message: string) {
+    const { notice: updated } = await api<{ notice: NoticeRecord }>('/api/devotion/notices', { method: 'PATCH', body: JSON.stringify({ id: notice.id, message }) });
+    updateData(old => ({ ...old, notices: old.notices.map(item => item.id === notice.id ? updated : item) }));
+  }
+  async function deleteNotice(notice: NoticeRecord) {
+    await api('/api/devotion/notices', { method: 'DELETE', body: JSON.stringify({ id: notice.id }) });
+    updateData(old => ({ ...old, notices: old.notices.filter(item => item.id !== notice.id) }));
   }
   async function addGoal(message: string) {
     const { goal } = await api<{ goal: Goal }>('/api/devotion/goals', { method: 'POST', body: JSON.stringify({ message }) });
@@ -123,7 +131,7 @@ export default function Home() {
       <section className="dev-scripture-box"><p className="dev-scripture-verse">“너희가 도리어 말하기를 주의 뜻이면 우리가 살기도 하고 이것이나 저것을 하리라 할 것이거늘 [약 4:15]”</p><p>우리가 살아가는 현실은 하나님의 통치 아래 있다. 직장과 가정, 관계와 재정, 기쁨과 고난, 반복되는 평범한 일상까지 모두 그리스도의 주권 아래 있다. 하나님을 사랑하고 예배하는 것은 현실을 외면하는 일이 아니라 현실을 가장 바르게 살아가는 일이다.</p></section>
       <nav aria-label="경건 메뉴" className="dev-nav"><NavLink to="/" end>경건습관</NavLink><NavLink to="/status">경건현황</NavLink><NavLink to="/2027">2027</NavLink></nav>
       {error && <div className="dev-notice dev-error" role="alert">{error} <button type="button" className="dev-outline" onClick={() => { setError(''); setAttempt(i => i + 1); }}>다시 불러오기</button></div>}
-      {goalsPage ? <><Notice notice={data.notice} ready={ready} save={saveNotice} /><PrayerList key={week} member={member} prayers={data.prayers} ready={ready} add={addPrayer} edit={editPrayer} remove={deletePrayer} /><Goals goals={data.goals} ready={ready} add={addGoal} toggle={toggleGoal} edit={editGoal} remove={deleteGoal} /></> : monthly ? <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} /> : status ? <TeamStatus day={days[dayIndex]} today={today} has={has} ready={ready} selectDay={setDayIndex} month={month} setMonth={setMonth} /> : <>
+      {goalsPage ? <><Notice notices={data.notices} ready={ready} add={addNotice} edit={editNotice} remove={deleteNotice} /><PrayerList key={week} member={member} prayers={data.prayers} ready={ready} add={addPrayer} edit={editPrayer} remove={deletePrayer} /><Goals goals={data.goals} ready={ready} add={addGoal} toggle={toggleGoal} edit={editGoal} remove={deleteGoal} /></> : monthly ? <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} /> : status ? <TeamStatus day={days[dayIndex]} today={today} has={has} ready={ready} selectDay={setDayIndex} month={month} setMonth={setMonth} /> : <>
         <WeeklyTracker name={selected.name} role={selected.role} member={member} days={days} has={has} ready={ready} pending={(habit, day) => day > today || pending.has(checkKey({ habit, day, member }))} toggle={(habit, day, next) => { void toggle(habit, day, next); }} />
         {writeError && <p className="dev-error" role="alert">{writeError} 다시 체크해 주세요.</p>}
         <MonthlyProgress month={month} setMonth={setMonth} today={today} name={selected.name} member={member} has={has} ready={ready} />
