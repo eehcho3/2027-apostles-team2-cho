@@ -59,7 +59,7 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
             <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
             <div className="dev-team-calendar-row">
               {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
-              {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${Math.max(0, percent(dailyTotals[i], 25))}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
+              {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${percent(dailyTotals[i], 25)}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
             </div>
           </div>
         </div>
