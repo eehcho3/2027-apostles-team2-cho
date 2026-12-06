@@ -52,16 +52,18 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
       <tbody>{members.map((member, i) => <tr key={member.id}><th scope="row">{member.name}</th>{rows[i].map((checked, j) => <td key={habits[j].id}><span aria-label={!ready ? '불러오는 중' : checked ? '완료' : '미완료'}>{checked ? <Tick className="dev-status-tick" size={18} aria-hidden="true" /> : <span aria-hidden="true">–</span>}</span></td>)}<td><strong>{ready ? `${percent(rows[i].filter(Boolean).length, habits.length)}%` : '—'}</strong></td></tr>)}</tbody>
     </table></div>
     <section className="dev-team-month" aria-labelledby="team-month-title">
-      <div className="dev-team-calendar-heading">
-        <div className="dev-team-calendar-month"><MonthControls month={month} setMonth={setMonth} /></div>
-        <div className="dev-team-total-rate"><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong></div>
-      </div>
-      <div className="dev-team-calendar" aria-label="전체 인원 월별 경건생활 달성 달력">
-        <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
-        <div className="dev-team-calendar-row">
-          {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
-          {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
+      <div className="dev-team-calendar-layout">
+        <div className="dev-team-calendar-main">
+          <div className="dev-team-calendar-heading"><MonthControls month={month} setMonth={setMonth} /></div>
+          <div className="dev-team-calendar" aria-label="전체 인원 월별 경건생활 달성 달력">
+            <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
+            <div className="dev-team-calendar-row">
+              {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
+              {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${Math.max(0, percent(dailyTotals[i], 25))}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
+            </div>
+          </div>
         </div>
+        <div className="dev-team-total-rate"><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong></div>
       </div>
       <p className="dev-month-note">하루 최대 25개 항목(5명 × 5가지)을 기준으로 날짜별 달성률을 표시해요.</p>
     </section>
