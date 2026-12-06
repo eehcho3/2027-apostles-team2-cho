@@ -1,7 +1,7 @@
 const headers = {
   'access-control-allow-origin': 'https://eehcho3.github.io',
   'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
-  'access-control-allow-headers': 'Content-Type',
+  'access-control-allow-headers': 'Content-Type, apikey, Authorization',
   'cache-control': 'no-store',
   'x-robots-tag': 'noindex',
 };
