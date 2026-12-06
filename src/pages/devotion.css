@@ -268,3 +268,44 @@
   .dev-goal-list li > label { flex-basis: 100%; }
   .dev-goal-list li .dev-item-actions { margin-left: auto; }
 }
+
+
+/* Team calendar: proportional daily shading and a prominent desktop/tablet summary */
+.dev-team-calendar-layout { min-width: 0; }
+.dev-team-calendar-main { min-width: 0; }
+.dev-team-calendar-heading { display: flex; justify-content: center; align-items: center; margin-bottom: 14px; }
+.dev-team-calendar { width: 100%; max-width: none; }
+.dev-team-day { border: 1px solid #00000008; transition: background-color .15s ease; }
+@media (min-width: 700px) {
+  .dev-team-calendar-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: clamp(24px, 4vw, 58px); align-items: stretch; }
+  .dev-team-calendar-main { align-self: center; }
+  .dev-team-calendar-heading { justify-content: center; }
+  .dev-team-calendar-row { gap: clamp(5px, .8vw, 10px); }
+  .dev-team-day { min-height: clamp(58px, 6vw, 78px); border-radius: 9px; }
+  .dev-team-total-rate { grid-column: auto; grid-row: auto; align-self: stretch; justify-items: center; align-content: center; border-left: 1px solid var(--dev-line); padding-left: clamp(20px, 4vw, 58px); }
+  .dev-team-total-rate span { font-size: clamp(15px, 1.6vw, 20px); }
+  .dev-team-total-rate strong { font-size: clamp(58px, 8vw, 104px); line-height: 1; letter-spacing: -.05em; }
+}
+@media (max-width: 699px) {
+  .dev-team-total-rate { grid-column: auto; grid-row: auto; justify-items: end; margin-top: 12px; }
+}
+
+/* Dated announcement history */
+.dev-notice-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dev-notice-heading h2 { margin: 0; }
+.dev-notice-heading-actions { display: flex; align-items: center; gap: 6px; }
+.dev-notice-heading-actions .dev-outline { min-height: 34px; padding-inline: 9px; font-size: 12px; }
+.dev-notice-toggle svg { transition: transform .18s ease; }
+.dev-notice-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.dev-notice-current { margin-top: 9px; }
+.dev-notice-date { color: var(--dev-muted); font-size: 11px; margin-bottom: 5px; }
+.dev-notice-item-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.dev-notice-archive { display: grid; gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--dev-line); }
+.dev-notice-archive-item { border: 1px solid var(--dev-line); border-radius: 10px; padding: 11px; background: #fff; }
+.dev-notice-archive-item .dev-notice-text { font-size: 13px; }
+.dev-notice-form { max-width: none; }
+@media (max-width: 480px) {
+  .dev-notice-heading { align-items: flex-start; }
+  .dev-notice-heading-actions { gap: 4px; }
+  .dev-notice-heading-actions .dev-outline { padding-inline: 7px; font-size: 11px; }
+}
