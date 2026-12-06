@@ -39,10 +39,11 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   const rows = members.map(member => habits.map(habit => has(habit.id, day, member.id)));
   const average = percent(rows.flat().filter(Boolean).length, habits.length * members.length);
   const last = shiftDay(shiftMonth(month, 1), -1);
-  const monthDays = dateRange(month, Number(last.slice(8))).filter(value => value <= today);
+  const monthDays = dateRange(month, Number(last.slice(8)));
+  const elapsedDays = monthDays.filter(value => value <= today);
   const dailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + habits.filter(habit => has(habit.id, value, member.id)).length, 0));
-  const done = dailyTotals.reduce((sum, value) => sum + value, 0);
-  const possible = monthDays.length * members.length * habits.length;
+  const done = dailyTotals.slice(0, elapsedDays.length).reduce((sum, value) => sum + value, 0);
+  const possible = elapsedDays.length * members.length * habits.length;
   const leading = (asDate(month).getUTCDay() + 6) % 7;
   return <section className="dev-card">
     <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
@@ -57,7 +58,7 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
         <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
         <div className="dev-team-calendar-row">
           {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
-          {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} title={`${dateLabel(value)}: ${dailyTotals[i]} / 25개 완료`}><strong>{Number(value.slice(8))}</strong><small>{ready ? `${dailyTotals[i]}/25` : '—'}</small></span>)}
+          {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${dailyTotals[i]}/25`}</small></span>)}
         </div>
       </div>
       <p className="dev-month-note">하루 최대 25개 체크(5명 × 5가지 항목)를 기준으로 계산해요. 달력의 날짜별 숫자는 완료한 항목 수예요.</p>
