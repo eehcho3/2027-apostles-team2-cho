@@ -1,0 +1,4 @@
+project_id = "2027-apostles-team2-cho"
+
+[functions.devotion]
+verify_jwt = false

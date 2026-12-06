@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { asDate, dateKey, habits, members, monthStart, shiftDay, shiftMonth, todayKorea, weekStart, type Check, type Prayer } from '../src/lib/devotion';
-import { bad, bearerToken, describeError, rateLimited, type Bindings } from './lib';
+import { bad, describeError, rateLimited, type Bindings } from './lib';
 
 const app = new Hono<{ Bindings: Bindings }>().basePath('/api');
 const validDate = (day: unknown): day is string => typeof day === 'string' && /^20\d{2}-\d{2}-\d{2}$/.test(day) && Number.isFinite(+asDate(day)) && dateKey(asDate(day)) === day;
@@ -17,7 +17,7 @@ app.use('*', async (c, next) => {
 app.use('*', cors({
   origin: 'https://eehcho3.github.io',
   allowMethods: ['GET', 'PUT', 'POST', 'OPTIONS'],
-  allowHeaders: ['Content-Type', 'Authorization'],
+  allowHeaders: ['Content-Type'],
   maxAge: 600,
 }));
 app.use('/devotion/*', bodyLimit({ maxSize: 8192, onError: c => c.json({ error: '내용이 너무 길어요.' }, 413) }));
@@ -55,20 +55,10 @@ app.post('/devotion/prayers', async c => {
 });
 
 app.put('/devotion/notice', async c => {
-  const password = c.env.NOTICE_EDITOR_PASSWORD;
-  if (!password) return bad(c, '조성희 전용 비밀번호가 아직 설정되지 않았어요.', 403);
-  const header = c.req.header('authorization');
-  const input = header && /^Bearer\s+/i.test(header) ? bearerToken(header) : '';
-  if (!input || input.length > 256) return bad(c, '조성희 전용 비밀번호를 확인해 주세요.', 403);
-  const hash = (value: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  const [actual, expected] = await Promise.all([hash(input), hash(password)]);
-  if (!crypto.subtle.timingSafeEqual(actual, expected)) {
-    if (await rateLimited(c, 'devotion-notice', 8, 600)) return bad(c, '비밀번호를 여러 번 틀렸어요. 잠시 후 다시 시도해 주세요.', 429);
-    return bad(c, '조성희 전용 비밀번호를 확인해 주세요.', 403);
-  }
   const b = await c.req.json<{ message?: unknown }>().catch(() => null);
-  if (typeof b?.message !== 'string' || b.message.length > 1200) return bad(c, '공지사항을 1,200자 이내로 적어 주세요.');
-  const notice = b.message.trim();
+  const notice = typeof b?.message === 'string' ? b.message.trim() : '';
+  if (!notice || notice.length > 1200) return bad(c, '공지 내용을 1,200자 이내로 적어 주세요.');
+  if (await rateLimited(c, 'devotion-open-notice', 12, 60)) return bad(c, '공지를 여러 번 수정했어요. 잠시 후 다시 시도해 주세요.', 429);
   await c.env.DB.prepare(`INSERT INTO devotion_notice (id, message) VALUES (1, ?)
     ON CONFLICT(id) DO UPDATE SET message = excluded.message, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`).bind(notice).run();
   return c.json({ notice });

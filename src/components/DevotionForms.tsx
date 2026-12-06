@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { LockKeyhole, Megaphone, Pencil, Plus } from 'lucide-react';
+import { Megaphone, Pencil, Plus } from 'lucide-react';
 import { members, type Member, type Prayer } from '../lib/devotion';
 
-export function Notice({ notice, ready, canOpenEditor, save }: { notice: string; ready: boolean; canOpenEditor: boolean; save: (message: string, password: string) => Promise<void> }) {
+export function Notice({ notice, ready, save }: { notice: string; ready: boolean; save: (message: string) => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -11,10 +11,12 @@ export function Notice({ notice, ready, canOpenEditor, save }: { notice: string;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = new FormData(e.currentTarget);
+    const message = String(fields.get('message') ?? '').trim();
+    if (!message) { setError('공지 내용을 입력해 주세요.'); return; }
     setBusy(true);
     setError('');
     try {
-      await save(String(fields.get('message')), String(fields.get('password')));
+      await save(message);
       setEditing(false);
       setSaved(true);
     } catch (err) { setError((err as Error).message); }
@@ -23,11 +25,11 @@ export function Notice({ notice, ready, canOpenEditor, save }: { notice: string;
 
   return <section className="dev-notice" aria-labelledby="notice-title">
     <div className="dev-card-heading"><h2 id="notice-title"><Megaphone size={18} aria-hidden="true" /> 공지사항</h2>
-      {canOpenEditor && !editing && <button className="dev-outline" type="button" disabled={!ready} onClick={() => { setError(''); setSaved(false); setEditing(true); }}><Pencil size={14} aria-hidden="true" /> 공지 수정</button>}
+      {!editing && <button className="dev-outline" type="button" disabled={!ready} onClick={() => { setError(''); setSaved(false); setEditing(true); }}><Pencil size={14} aria-hidden="true" /> 공지 수정</button>}
     </div>
-    {canOpenEditor && editing ? <form className="dev-notice-form" onSubmit={submit}>
-      <label htmlFor="notice-message">공지 내용</label><textarea id="notice-message" name="message" autoComplete="off" rows={3} maxLength={1200} defaultValue={notice} />
-      <label htmlFor="notice-password"><LockKeyhole size={14} aria-hidden="true" /> 조성희 전용 비밀번호</label><input id="notice-password" name="password" type="password" autoComplete="current-password" maxLength={256} required />
+    {editing ? <form className="dev-notice-form" onSubmit={submit}>
+      <p className="dev-muted" id="notice-edit-help">저장하면 이 화면을 보는 모든 사람에게 바뀐 공지가 보여요.</p>
+      <label htmlFor="notice-message">공지 내용</label><textarea id="notice-message" name="message" autoComplete="off" aria-describedby="notice-edit-help" rows={3} maxLength={1200} defaultValue={notice} required onChange={() => setError('')} />
       {error && <p className="dev-error" role="alert">{error}</p>}
       <div className="dev-form-actions"><button type="button" className="dev-outline" disabled={busy} onClick={() => setEditing(false)}>취소</button><button className="dev-primary" disabled={busy}>{busy ? '저장 중…' : '공지 저장'}</button></div>
     </form> : <p className="dev-notice-text">{notice || (ready ? '아직 등록된 공지가 없어요.' : '공지를 불러오는 중이에요.')}</p>}

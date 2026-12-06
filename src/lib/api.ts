@@ -8,8 +8,9 @@ export class ApiError extends Error {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let r: Response;
   try {
-    const origin = import.meta.env.MODE === "github-pages" ? import.meta.env.VITE_DEVOTION_API_ORIGIN : "";
-    r = await fetch(`${origin}${path}`, { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
+    const shared = import.meta.env.MODE === "github-pages";
+    const base = shared ? `${import.meta.env.VITE_DEVOTION_API_ORIGIN}/functions/v1/devotion` : "";
+    r = await fetch(`${base}${path}`, { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers ?? {}) } });
   } catch {
     throw new ApiError("네트워크에 연결할 수 없어요", 0, true);
   }

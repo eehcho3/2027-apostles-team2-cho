@@ -75,8 +75,8 @@ export default function Home() {
     const { prayer } = await api<{ prayer: Prayer }>('/api/devotion/prayers', { method: 'POST', body: JSON.stringify({ week, member, message }) });
     updateData(old => ({ ...old, prayers: [...old.prayers, prayer] }));
   }
-  async function saveNotice(message: string, password: string) {
-    const { notice } = await api<{ notice: string }>('/api/devotion/notice', { method: 'PUT', headers: { Authorization: `Bearer ${encodeURIComponent(password)}` }, body: JSON.stringify({ message }) });
+  async function saveNotice(message: string) {
+    const { notice } = await api<{ notice: string }>('/api/devotion/notice', { method: 'PUT', body: JSON.stringify({ message }) });
     updateData(old => ({ ...old, notice }));
   }
 
@@ -99,7 +99,7 @@ export default function Home() {
       <nav aria-label="경건 메뉴" className="dev-nav"><NavLink to="/" end>경건습관</NavLink><NavLink to="/status">경건현황</NavLink><NavLink to="/monthly">월별 진행 현황</NavLink></nav>
       {error && <div className="dev-notice dev-error" role="alert">{error} <button type="button" className="dev-outline" onClick={() => { setError(''); setAttempt(i => i + 1); }}>다시 불러오기</button></div>}
       {monthly ? <MonthlyProgress month={month} today={today} name={selected.name} member={member} has={has} ready={ready} /> : status ? <TeamStatus day={days[dayIndex]} today={today} has={has} ready={ready} selectDay={setDayIndex} /> : <>
-        <Notice key={member} notice={data.notice} ready={ready} canOpenEditor={member === leader.id} save={saveNotice} />
+        <Notice notice={data.notice} ready={ready} save={saveNotice} />
         <WeeklyTracker name={selected.name} member={member} days={days} has={has} ready={ready} pending={(habit, day) => day > today || pending.has(checkKey({ habit, day, member }))} toggle={(habit, day, next) => { void toggle(habit, day, next); }} />
         {writeError && <p className="dev-error" role="alert">{writeError} 다시 체크해 주세요.</p>}
         <PrayerList key={`${week}/${member}`} member={member} prayers={data.prayers} ready={ready} add={add} />

@@ -1,0 +1,101 @@
+const headers = {
+  'access-control-allow-origin': 'https://eehcho3.github.io',
+  'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
+  'access-control-allow-headers': 'Content-Type',
+  'cache-control': 'no-store',
+  'x-robots-tag': 'noindex',
+};
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
+const bad = (error: string, status = 400) => json({ error }, status);
+const members = ['seonghee', 'yena', 'juhyeon', 'hyosang', 'taeyeon'];
+const habits = ['bible', 'worship', 'dawn', 'qt', 'prayer'];
+const has = (list: string[], value: unknown): value is string => typeof value === 'string' && list.includes(value);
+const date = (value: string) => new Date(`${value}T00:00:00Z`);
+const iso = (value: Date) => value.toISOString().slice(0, 10);
+const validDate = (value: unknown): value is string => typeof value === 'string' && /^20\d\d-\d\d-\d\d$/.test(value) && Number.isFinite(+date(value)) && iso(date(value)) === value;
+const validWeek = (value: unknown): value is string => validDate(value) && date(value).getUTCDay() === 0;
+const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+
+async function db(path: string, method = 'GET', body?: unknown, prefer?: string) {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const origin = Deno.env.get('SUPABASE_URL');
+  if (!key || !origin) throw new Error('Missing storage configuration');
+  const response = await fetch(`${origin}/rest/v1/${path}`, {
+    method,
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`Storage returned ${response.status}`);
+  return response.status === 204 || prefer?.includes('return=minimal') ? null : await response.json();
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown> | Response> {
+  if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return bad('입력 내용을 다시 확인해 주세요.', 415);
+  const stream = req.body?.getReader();
+  if (!stream) return bad('입력 내용을 다시 확인해 주세요.');
+  const buffer = new Uint8Array(8192);
+  let length = 0;
+  while (true) {
+    const { value, done } = await stream.read();
+    if (done) break;
+    if (length + value.byteLength > buffer.length) {
+      await stream.cancel();
+      return bad('내용이 너무 길어요.', 413);
+    }
+    buffer.set(value, length);
+    length += value.byteLength;
+  }
+  try {
+    const value = JSON.parse(new TextDecoder().decode(buffer.subarray(0, length)));
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  } catch { /* Report malformed input without logging what someone typed. */ }
+  return bad('입력 내용을 다시 확인해 주세요.');
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/^\/(?:functions\/v1\/)?devotion(?=\/|$)/, '');
+  const route = `${req.method} ${path}`;
+  try {
+    if (route === 'GET /api/devotion') {
+      const week = url.searchParams.get('week');
+      const month = url.searchParams.get('month');
+      if (!validWeek(week) || !validDate(month) || !month.endsWith('-01')) return bad('조회 날짜를 다시 골라 주세요.');
+      const monthEnd = date(month);
+      monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
+      const weekEnd = iso(new Date(+date(week) + 7 * 86_400_000));
+      const [checks, prayers, notices] = await Promise.all([
+        db(`devotion_checks?select=member,day,habit&or=(and(day.gte.${week},day.lt.${weekEnd}),and(day.gte.${month},day.lt.${iso(monthEnd)}))`),
+        db(`devotion_prayers?select=id,member,message&week=eq.${week}&order=created_at.asc,id.asc`),
+        db('devotion_notice?select=message&id=eq.1'),
+      ]);
+      return json({ checks, prayers, notice: notices[0]?.message ?? '' });
+    }
+    if (!['PUT /api/devotion/check', 'POST /api/devotion/prayers', 'PUT /api/devotion/notice'].includes(route)) return bad('찾을 수 없어요.', 404);
+    const body = await readBody(req);
+    if (body instanceof Response) return body;
+    if (route === 'PUT /api/devotion/check') {
+      const { day, member, habit, checked } = body;
+      const today = iso(new Date(Date.now() + 9 * 3_600_000));
+      if (!validDate(day) || day > today || !has(members, member) || !has(habits, habit) || typeof checked !== 'boolean') return bad('선택한 경건 항목과 날짜를 다시 확인해 주세요.');
+      if (checked) await db('devotion_checks?on_conflict=day,member,habit', 'POST', { day, member, habit }, 'resolution=ignore-duplicates,return=minimal');
+      else await db(`devotion_checks?day=eq.${day}&member=eq.${member}&habit=eq.${habit}`, 'DELETE');
+      return json({ ok: true });
+    }
+    const message = text(body.message);
+    if (route === 'POST /api/devotion/prayers') {
+      const { week, member } = body;
+      if (!validWeek(week) || !has(members, member) || !message || message.length > 300) return bad('기도제목을 300자 이내로 적어 주세요.');
+      const prayer = await db('rpc/devotion_add_prayer', 'POST', { p_week: week, p_member: member, p_message: message });
+      return prayer ? json({ prayer }, 201) : bad('한 사람당 한 주에 30개까지 추가할 수 있어요.', 409);
+    }
+    if (!message || message.length > 1200) return bad('공지 내용을 1,200자 이내로 적어 주세요.');
+    const saved = await db('rpc/devotion_save_notice', 'POST', { p_message: message });
+    return saved ? json({ notice: message }) : bad('공지가 방금 수정됐어요. 잠시 후 다시 시도해 주세요.', 429);
+  } catch (error) {
+    console.error('Devotion storage request failed:', error instanceof Error ? error.name : 'unknown');
+    return bad('잠시 뒤 다시 시도해 주세요.', 500);
+  }
+});
