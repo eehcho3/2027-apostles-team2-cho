@@ -1,6 +1,6 @@
 const headers = {
   'access-control-allow-origin': 'https://eehcho3.github.io',
-  'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, PUT, POST, PATCH, DELETE, OPTIONS',
   'access-control-allow-headers': 'Content-Type, apikey, Authorization',
   'cache-control': 'no-store',
   'x-robots-tag': 'noindex',
@@ -80,6 +80,36 @@ Deno.serve(async req => {
       const body = await readBody(req); if (body instanceof Response) return body;
       if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) || typeof body.done !== 'boolean') return bad('목표 상태를 다시 확인해 주세요.');
       await db(`devotion_goals?id=eq.${body.id}`, 'PATCH', { done: body.done }, 'return=minimal');
+      return json({ ok: true });
+    }
+    if (route === 'PATCH /api/devotion/prayers' || route === 'DELETE /api/devotion/prayers') {
+      const body = await readBody(req); if (body instanceof Response) return body;
+      if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) || !has(members, body.member)) return bad('기도제목 정보를 다시 확인해 주세요.');
+      const filter = `devotion_prayers?id=eq.${body.id}&member=eq.${body.member}&select=id,member,message`;
+      if (route === 'PATCH /api/devotion/prayers') {
+        const message = text(body.message);
+        if (!message || message.length > 300) return bad('기도제목을 300자 이내로 적어 주세요.');
+        const rows = await db(filter, 'PATCH', { message }, 'return=representation');
+        if (!rows[0]) return bad('수정할 기도제목을 찾지 못했어요.', 404);
+        return json({ prayer: rows[0] });
+      }
+      const rows = await db(filter, 'DELETE', undefined, 'return=representation');
+      if (!rows[0]) return bad('삭제할 기도제목을 찾지 못했어요.', 404);
+      return json({ ok: true });
+    }
+    if (route === 'PATCH /api/devotion/goals' || route === 'DELETE /api/devotion/goals') {
+      const body = await readBody(req); if (body instanceof Response) return body;
+      if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id)) return bad('목표 정보를 다시 확인해 주세요.');
+      const filter = `devotion_goals?id=eq.${body.id}&select=id,message,done,created_at`;
+      if (route === 'PATCH /api/devotion/goals') {
+        const message = text(body.message);
+        if (!message || message.length > 300) return bad('목표를 300자 이내로 적어 주세요.');
+        const rows = await db(filter, 'PATCH', { message }, 'return=representation');
+        if (!rows[0]) return bad('수정할 목표를 찾지 못했어요.', 404);
+        return json({ goal: rows[0] });
+      }
+      const rows = await db(filter, 'DELETE', undefined, 'return=representation');
+      if (!rows[0]) return bad('삭제할 목표를 찾지 못했어요.', 404);
       return json({ ok: true });
     }
     if (!['PUT /api/devotion/check', 'POST /api/devotion/prayers', 'PUT /api/devotion/notice'].includes(route)) return bad('찾을 수 없어요.', 404);
