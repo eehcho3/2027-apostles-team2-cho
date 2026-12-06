@@ -64,10 +64,10 @@ Deno.serve(async req => {
       const [checks, prayers, notices, goals] = await Promise.all([
         db(`devotion_checks?select=member,day,habit&or=(and(day.gte.${week},day.lt.${weekEnd}),and(day.gte.${month},day.lt.${iso(monthEnd)}))`),
         db(`devotion_prayers?select=id,member,message&week=eq.${week}&order=created_at.asc,id.asc`),
-        db('devotion_notice?select=message&id=eq.1'),
+        db('devotion_notices?select=id,message,created_at,updated_at&order=created_at.desc,id.desc'),
         db('devotion_goals?select=id,message,done,created_at&order=created_at.asc,id.asc'),
       ]);
-      return json({ checks, prayers, notice: notices[0]?.message ?? '', goals });
+      return json({ checks, prayers, notices, goals });
     }
     if (route === 'POST /api/devotion/goals') {
       const body = await readBody(req); if (body instanceof Response) return body;
@@ -112,7 +112,7 @@ Deno.serve(async req => {
       if (!rows[0]) return bad('삭제할 목표를 찾지 못했어요.', 404);
       return json({ ok: true });
     }
-    if (!['PUT /api/devotion/check', 'POST /api/devotion/prayers', 'PUT /api/devotion/notice'].includes(route)) return bad('찾을 수 없어요.', 404);
+    if (!['PUT /api/devotion/check', 'POST /api/devotion/prayers', 'POST /api/devotion/notices', 'PATCH /api/devotion/notices', 'DELETE /api/devotion/notices'].includes(route)) return bad('찾을 수 없어요.', 404);
     const body = await readBody(req); if (body instanceof Response) return body;
     if (route === 'PUT /api/devotion/check') {
       const { day, member, habit, checked } = body;
@@ -129,9 +129,24 @@ Deno.serve(async req => {
       const prayer = await db('rpc/devotion_add_prayer', 'POST', { p_week: week, p_member: member, p_message: message });
       return prayer ? json({ prayer }, 201) : bad('한 사람당 한 주에 30개까지 추가할 수 있어요.', 409);
     }
-    if (!message || message.length > 1200) return bad('공지 내용을 1,200자 이내로 적어 주세요.');
-    const saved = await db('rpc/devotion_save_notice', 'POST', { p_message: message });
-    return saved ? json({ notice: message }) : bad('공지가 방금 수정됐어요. 잠시 후 다시 시도해 주세요.', 429);
+    if (route === 'POST /api/devotion/notices') {
+      if (!message || message.length > 1200) return bad('공지 내용을 1,200자 이내로 적어 주세요.');
+      const rows = await db('devotion_notices?select=id,message,created_at,updated_at', 'POST', { message }, 'return=representation');
+      return json({ notice: rows[0] }, 201);
+    }
+    if (route === 'PATCH /api/devotion/notices' || route === 'DELETE /api/devotion/notices') {
+      if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id)) return bad('공지 정보를 다시 확인해 주세요.');
+      const filter = `devotion_notices?id=eq.${body.id}&select=id,message,created_at,updated_at`;
+      if (route === 'PATCH /api/devotion/notices') {
+        if (!message || message.length > 1200) return bad('공지 내용을 1,200자 이내로 적어 주세요.');
+        const rows = await db(filter, 'PATCH', { message, updated_at: new Date().toISOString() }, 'return=representation');
+        if (!rows[0]) return bad('수정할 공지를 찾지 못했어요.', 404);
+        return json({ notice: rows[0] });
+      }
+      const rows = await db(filter, 'DELETE', undefined, 'return=representation');
+      if (!rows[0]) return bad('삭제할 공지를 찾지 못했어요.', 404);
+      return json({ ok: true });
+    }
   } catch (error) {
     console.error('Devotion storage request failed:', error instanceof Error ? error.name : 'unknown');
     return bad('잠시 뒤 다시 시도해 주세요.', 500);
