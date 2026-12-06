@@ -16,7 +16,8 @@ export type Habit = typeof habits[number]['id'];
 export type Check = { member: Member; day: string; habit: Habit };
 export type Prayer = { id: string; member: Member; message: string };
 export type Goal = { id: string; message: string; done: boolean; created_at?: string };
-export type DevotionData = { checks: Check[]; prayers: Prayer[]; notice: string; goals: Goal[] };
+export type NoticeRecord = { id: string; message: string; created_at: string; updated_at?: string };
+export type DevotionData = { checks: Check[]; prayers: Prayer[]; notices: NoticeRecord[]; goals: Goal[] };
 export const habitLabel = (habit: typeof habits[number], member: Member) =>
   habit.id === 'prayer' ? `기도 ${member === leader.id ? 30 : 10}분` : habit.name;
 
