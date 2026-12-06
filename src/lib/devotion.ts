@@ -1,14 +1,14 @@
 export const members = [
-  { id: 'seonghee', name: '조성희' }, { id: 'yena', name: '도예나' },
-  { id: 'juhyeon', name: '최주현' }, { id: 'hyosang', name: '안효상' }, { id: 'taeyeon', name: '김태연' },
+  { id: 'seonghee', name: '조성희', role: '을장' }, { id: 'yena', name: '도예나', role: '서기' },
+  { id: 'juhyeon', name: '최주현', role: '가장' }, { id: 'hyosang', name: '안효상', role: '부가장' }, { id: 'taeyeon', name: '김태연', role: '가장' },
 ] as const;
 export const leader = members[0];
 export const habits = [
-  { id: 'bible', name: '성경읽기', short: '성경', goal: 7, color: '#397459' },
-  { id: 'worship', name: '공예배 참석', short: '공예배', goal: 1, color: '#30728e' },
-  { id: 'dawn', name: '새벽예배 참석', short: '새기', goal: 1, color: '#ac622c' },
-  { id: 'qt', name: '큐티', short: 'Q.T.', goal: 7, color: '#685a9e' },
-  { id: 'prayer', name: '기도 30분', short: '기도', goal: 7, color: '#9b5267' },
+  { id: 'bible', name: '성경읽기', short: '성경', goal: 7 },
+  { id: 'worship', name: '공예배 참석', short: '공예배', goal: 1 },
+  { id: 'dawn', name: '새벽예배 참석', short: '새기', goal: 1 },
+  { id: 'qt', name: '큐티', short: 'Q.T.', goal: 7 },
+  { id: 'prayer', name: '기도 30분', short: '기도', goal: 7 },
 ] as const;
 export const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 export type Member = typeof members[number]['id'];

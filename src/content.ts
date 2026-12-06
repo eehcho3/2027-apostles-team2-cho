@@ -4,8 +4,9 @@ import { defineSettings } from "./lib/settings";
 import { defineStatuses } from "./lib/status";
 
 export const content = {
-  title: "2027 2팀 조성희 고을",
-  subtitle: "Dream beyond Reality _2.54cm",
+  title: "2027 _ 2팀 조성희 고을",
+  subtitle: "Dream beyond Reality _",
+  subtitleEmphasis: "2.54cm",
   owner: {
     title: "가게 관리",
     members: ["정은재", "한도윤"],
