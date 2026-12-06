@@ -214,6 +214,13 @@
 .dev-team-month-summary > div { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: #f4f4f4; }
 .dev-team-month-summary span { color: var(--dev-muted); font-size: 11px; }
 .dev-team-month-summary strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.dev-team-calendar-heading { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; margin-bottom: 12px; }
+.dev-team-calendar-month { grid-column: 2; grid-row: 1; }
+.dev-team-calendar-month .dev-month-controls { justify-content: center; }
+.dev-team-calendar-month .dev-month-controls strong { font-size: 18px; }
+.dev-team-total-rate { grid-column: 3; grid-row: 1; display: grid; justify-items: end; gap: 1px; }
+.dev-team-total-rate span { color: var(--dev-muted); font-size: 11px; }
+.dev-team-total-rate strong { color: var(--dev-accent-large); font-size: 25px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dev-team-calendar { max-width: 640px; }
 .dev-team-calendar-row { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; }
 .dev-team-calendar-head { margin-bottom: 5px; text-align: center; color: var(--dev-muted); font-size: 11px; }
@@ -223,14 +230,19 @@
 .dev-team-day[data-level="3"] { background: color-mix(in srgb, var(--dev-accent) 67%, white); }
 .dev-team-day[data-level="4"] { background: var(--dev-accent); color: var(--dev-accent-ink); }
 .dev-team-day strong { font-size: 13px; }
-.dev-team-day small { font-size: 10px; opacity: .8; }
+.dev-team-day small { font-size: 9px; line-height: 1.1; opacity: .85; }
 @media (max-width: 600px) {
   .dev-goal-form { flex-direction: column; }
   .dev-goal-form .dev-primary { align-self: flex-end; }
-  .dev-team-month-summary { gap: 5px; }
-  .dev-team-month-summary > div { padding: 9px 7px; }
-  .dev-team-month-summary strong { font-size: 15px; }
+  .dev-team-calendar-heading { gap: 3px; }
+  .dev-team-calendar-month .dev-month-controls { gap: 3px; }
+  .dev-team-calendar-month .dev-month-controls button { width: 29px; height: 32px; }
+  .dev-team-calendar-month .dev-month-controls strong { font-size: 15px; }
+  .dev-team-total-rate span { font-size: 10px; }
+  .dev-team-total-rate strong { font-size: 21px; }
+  .dev-team-calendar-row { gap: 3px; }
   .dev-team-day { min-height: 42px; }
+  .dev-team-day small { font-size: 8px; }
 }
 
 
