@@ -181,3 +181,54 @@
   .dev-head-inner h1 { font-size: 15px; }
   .dev-week-inner .dev-range-day { display: none; }
 }
+
+
+/* 2027 group theme and shared goals */
+.dev-theme-box, .dev-scripture-box { border: 1px solid #cfcfcf; border-radius: 15px; background: #fff; padding: clamp(17px, 3vw, 26px); text-align: center; }
+.dev-theme-box strong { display: block; font-size: clamp(34px, 6vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -.045em; }
+.dev-theme-box p { margin-top: 9px; font-size: 15px; line-height: 1.7; }
+.dev-scripture-box { text-align: left; }
+.dev-scripture-box p { font-size: 14px; line-height: 1.85; }
+.dev-scripture-box .dev-scripture-verse { margin-bottom: 10px; font-weight: 750; }
+.dev-goals > h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.dev-goals > .dev-muted { margin-bottom: 12px; }
+.dev-goal-form { display: flex; gap: 8px; }
+.dev-goal-form input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #bcbcbc; border-radius: 9px; background: #f7f7f7; font-size: 15px; }
+.dev-goal-list { list-style: none; margin: 15px 0; padding: 0; border-top: 1px solid var(--dev-line); }
+.dev-goal-list li { border-bottom: 1px solid var(--dev-line); }
+.dev-go-list li { padding: 0; }
+.dev-goal-list label { display: flex; align-items: center; gap: 11px; padding: 13px 4px; cursor: pointer; font-size: 14px; line-height: 1.6; }
+.dev-goal-list input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dev-goal-check { flex: none; display: grid; place-items: center; width: 23px; height: 23px; border: 1.5px solid #888; border-radius: 6px; color: white; }
+.dev-goal-check svg { visibility: hidden; }
+.dev-goal-list input:checked + .dev-goal-check { background: var(--dev-accent); border-color: var(--dev-accent); color: var(--dev-accent-ink); }
+.dev-goal-list input:checked + .dev-goal-check svg { visibility: visible; }
+.dev-goal-list input:focus-visible + .dev-goal-check { outline: 2px solid var(--dev-ink); outline-offset: 3px; }
+.dev-goal-list li[data-done] label > span:last-child { color: #888; text-decoration: line-through; }
+.dev-goal-empty { padding: 15px 4px; color: var(--dev-muted); font-size: 14px; }
+.dev-month-controls { display: flex; align-items: center; gap: 7px; flex: none; }
+.dev-month-controls button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--dev-line); border-radius: 8px; background: white; }
+.dev-month-controls strong { font-size: 13px; white-space: nowrap; }
+.dev-team-month { margin-top: 22px; padding-top: 19px; border-top: 1px solid var(--dev-line); }
+.dev-team-month-summary { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+.dev-team-month-summary > div { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: #f4f4f4; }
+.dev-team-month-summary span { color: var(--dev-muted); font-size: 11px; }
+.dev-team-month-summary strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.dev-team-calendar { max-width: 640px; }
+.dev-team-calendar-row { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; }
+.dev-team-calendar-head { margin-bottom: 5px; text-align: center; color: var(--dev-muted); font-size: 11px; }
+.dev-team-day { display: grid; gap: 2px; min-height: 49px; place-content: center; border-radius: 7px; background: #ededed; text-align: center; }
+.dev-team-day[data-level="1"] { background: color-mix(in srgb, var(--dev-accent) 24%, white); }
+.dev-team-day[data-level="2"] { background: color-mix(in srgb, var(--dev-accent) 43%, white); }
+.dev-team-day[data-level="3"] { background: color-mix(in srgb, var(--dev-accent) 67%, white); }
+.dev-team-day[data-level="4"] { background: var(--dev-accent); color: var(--dev-accent-ink); }
+.dev-team-day strong { font-size: 13px; }
+.dev-team-day small { font-size: 10px; opacity: .8; }
+@media (max-width: 600px) {
+  .dev-goal-form { flex-direction: column; }
+  .dev-goal-form .dev-primary { align-self: flex-end; }
+  .dev-team-month-summary { gap: 5px; }
+  .dev-team-month-summary > div { padding: 9px 7px; }
+  .dev-team-month-summary strong { font-size: 15px; }
+  .dev-team-day { min-height: 42px; }
+}
