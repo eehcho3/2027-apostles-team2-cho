@@ -39,17 +39,13 @@ async function readBody(req: Request): Promise<Record<string, unknown> | Respons
   while (true) {
     const { value, done } = await stream.read();
     if (done) break;
-    if (length + value.byteLength > buffer.length) {
-      await stream.cancel();
-      return bad('내용이 너무 길어요.', 413);
-    }
-    buffer.set(value, length);
-    length += value.byteLength;
+    if (length + value.byteLength > buffer.length) { await stream.cancel(); return bad('내용이 너무 길어요.', 413); }
+    buffer.set(value, length); length += value.byteLength;
   }
   try {
     const value = JSON.parse(new TextDecoder().decode(buffer.subarray(0, length)));
     if (value && typeof value === 'object' && !Array.isArray(value)) return value;
-  } catch { /* Report malformed input without logging what someone typed. */ }
+  } catch { /* Don't log user input. */ }
   return bad('입력 내용을 다시 확인해 주세요.');
 }
 
@@ -63,19 +59,31 @@ Deno.serve(async req => {
       const week = url.searchParams.get('week');
       const month = url.searchParams.get('month');
       if (!validWeek(week) || !validDate(month) || !month.endsWith('-01')) return bad('조회 날짜를 다시 골라 주세요.');
-      const monthEnd = date(month);
-      monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
+      const monthEnd = date(month); monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
       const weekEnd = iso(new Date(+date(week) + 7 * 86_400_000));
-      const [checks, prayers, notices] = await Promise.all([
+      const [checks, prayers, notices, goals] = await Promise.all([
         db(`devotion_checks?select=member,day,habit&or=(and(day.gte.${week},day.lt.${weekEnd}),and(day.gte.${month},day.lt.${iso(monthEnd)}))`),
         db(`devotion_prayers?select=id,member,message&week=eq.${week}&order=created_at.asc,id.asc`),
         db('devotion_notice?select=message&id=eq.1'),
+        db('devotion_goals?select=id,message,done,created_at&order=created_at.asc,id.asc'),
       ]);
-      return json({ checks, prayers, notice: notices[0]?.message ?? '' });
+      return json({ checks, prayers, notice: notices[0]?.message ?? '', goals });
+    }
+    if (route === 'POST /api/devotion/goals') {
+      const body = await readBody(req); if (body instanceof Response) return body;
+      const message = text(body.message);
+      if (!message || message.length > 300) return bad('목표를 300자 이내로 적어 주세요.');
+      const rows = await db('devotion_goals?select=id,message,done,created_at', 'POST', { message }, 'return=representation');
+      return json({ goal: rows[0] }, 201);
+    }
+    if (route === 'PUT /api/devotion/goals') {
+      const body = await readBody(req); if (body instanceof Response) return body;
+      if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) || typeof body.done !== 'boolean') return bad('목표 상태를 다시 확인해 주세요.');
+      await db(`devotion_goals?id=eq.${body.id}`, 'PATCH', { done: body.done }, 'return=minimal');
+      return json({ ok: true });
     }
     if (!['PUT /api/devotion/check', 'POST /api/devotion/prayers', 'PUT /api/devotion/notice'].includes(route)) return bad('찾을 수 없어요.', 404);
-    const body = await readBody(req);
-    if (body instanceof Response) return body;
+    const body = await readBody(req); if (body instanceof Response) return body;
     if (route === 'PUT /api/devotion/check') {
       const { day, member, habit, checked } = body;
       const today = iso(new Date(Date.now() + 9 * 3_600_000));
