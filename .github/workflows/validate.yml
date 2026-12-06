@@ -12,7 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_DEVOTION_API_ORIGIN: ${{ vars.DEVOTION_API_ORIGIN }}
+      VITE_DEVOTION_API_ORIGIN: https://vcckcmjrtumdfalxbhra.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vql2JWgjzQbi3uKBIgPjDQ_1Nw9bIQc
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
