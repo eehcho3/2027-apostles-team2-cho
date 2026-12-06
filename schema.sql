@@ -23,3 +23,25 @@ CREATE TABLE IF NOT EXISTS inquiry (
   assignee TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS devotion_checks (
+  day TEXT NOT NULL,
+  member TEXT NOT NULL,
+  habit TEXT NOT NULL,
+  PRIMARY KEY (day, member, habit)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS devotion_prayers (
+  id TEXT PRIMARY KEY,
+  week TEXT NOT NULL,
+  member TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS devotion_prayers_week ON devotion_prayers (week, created_at);
+
+CREATE TABLE IF NOT EXISTS devotion_notice (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  message TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);

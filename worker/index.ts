@@ -1,58 +1,82 @@
-// /api 는 여기서, 나머지 화면은 정적 파일(ASSETS)이 처리한다.
-import { Hono } from "hono";
-import { inquiryStatus, settings } from "../src/content";
-import { canMove } from "../src/lib/status";
-import { type Bindings, bad, clean, describeError, ownerOnly, rateLimited } from "./lib";
-import { mountSettings } from "./settings";
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { asDate, dateKey, habits, members, monthStart, shiftDay, shiftMonth, todayKorea, weekStart, type Check, type Prayer } from '../src/lib/devotion';
+import { bad, bearerToken, describeError, rateLimited, type Bindings } from './lib';
 
-const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
+const app = new Hono<{ Bindings: Bindings }>().basePath('/api');
+const validDate = (day: unknown): day is string => typeof day === 'string' && /^20\d{2}-\d{2}-\d{2}$/.test(day) && Number.isFinite(+asDate(day)) && dateKey(asDate(day)) === day;
+const validMember = (member: unknown): member is Check['member'] => members.some(item => item.id === member);
+const validHabit = (habit: unknown): habit is Check['habit'] => habits.some(item => item.id === habit);
 
-app.use("*", async (c, next) => {
+app.use('*', async (c, next) => {
+  c.header('cache-control', 'no-store');
+  c.header('x-robots-tag', 'noindex');
   await next();
-  c.header("cache-control", "no-store");
-  c.header("x-robots-tag", "noindex");
+});
+app.use('*', cors({
+  origin: 'https://eehcho3.github.io',
+  allowMethods: ['GET', 'PUT', 'POST', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
+}));
+app.use('/devotion/*', bodyLimit({ maxSize: 8192, onError: c => c.json({ error: '내용이 너무 길어요.' }, 413) }));
+app.get('/health', c => c.json({ ok: true }));
+
+app.get('/devotion', async c => {
+  const { week, month } = c.req.query();
+  if (!validDate(week) || weekStart(week) !== week || !validDate(month) || monthStart(month) !== month) return bad(c, '조회 날짜를 다시 골라 주세요.');
+  const db = c.env.DB;
+  const [checks, prayers, notice] = await db.batch<Check | Prayer | { message: string }>([
+    db.prepare('SELECT member, day, habit FROM devotion_checks WHERE (day >= ? AND day < ?) OR (day >= ? AND day < ?)').bind(week, shiftDay(week, 7), month, shiftMonth(month, 1)),
+    db.prepare('SELECT id, member, message FROM devotion_prayers WHERE week = ? ORDER BY created_at, id').bind(week),
+    db.prepare('SELECT message FROM devotion_notice WHERE id = 1'),
+  ]);
+  return c.json({ checks: checks.results, prayers: prayers.results, notice: (notice.results[0] as { message: string } | undefined)?.message ?? '' });
 });
 
-app.get("/health", c => c.json({ ok: true }));
-
-app.get("/admin/summary", ownerOnly, c => c.json({ ok: true }));
-
-mountSettings(app, settings);
-
-// --- _base 견본: 문의 하나 → 소유자 목록 → 상태·담당자 변경. 새 템플릿은 자기 표로 바꾼다. ---
-const code6 = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b % 31]).join("");
-
-app.post("/inquiries", async c => {
-  const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-  const name = clean(b.name, 40), contact = clean(b.contact, 80), message = clean(b.message, 1000);
-  if (!name || !contact || !message) return bad(c, "이름·연락처·내용을 모두 적어 주세요");
-  if (await rateLimited(c, "inquiry", 10, 600)) return bad(c, "잠시 뒤 다시 보내 주세요", 429);
-  const code = code6();
-  await c.env.DB.prepare("INSERT INTO inquiry (code, name, contact, message) VALUES (?, ?, ?, ?)").bind(code, name, contact, message).run();
-  return c.json({ code }, 201);
+app.put('/devotion/check', async c => {
+  const b = await c.req.json<Partial<Check & { checked: boolean }>>().catch(() => null);
+  if (!b || !validDate(b.day) || b.day > todayKorea() || !validMember(b.member) || !validHabit(b.habit) || typeof b.checked !== 'boolean') return bad(c, '선택한 경건 항목과 날짜를 다시 확인해 주세요.');
+  const sql = b.checked ? 'INSERT OR IGNORE INTO devotion_checks (day, member, habit) VALUES (?, ?, ?)' : 'DELETE FROM devotion_checks WHERE day = ? AND member = ? AND habit = ?';
+  await c.env.DB.prepare(sql).bind(b.day, b.member, b.habit).run();
+  return c.json({ ok: true });
 });
 
-app.get("/admin/inquiries", ownerOnly, async c => {
-  const { results } = await c.env.DB.prepare("SELECT * FROM inquiry ORDER BY id DESC LIMIT 1000").all();
-  return c.json({ rows: results });
+app.post('/devotion/prayers', async c => {
+  const b = await c.req.json<{ week?: unknown; member?: unknown; message?: unknown }>().catch(() => null);
+  const message = typeof b?.message === 'string' ? b.message.trim() : '';
+  if (!b || !validDate(b.week) || weekStart(b.week) !== b.week || !validMember(b.member) || !message || message.length > 300) return bad(c, '기도제목을 300자 이내로 적어 주세요.');
+  if (await rateLimited(c, 'devotion-prayer', 20, 60)) return bad(c, '잠시 후 다시 추가해 주세요.', 429);
+  const prayer: Prayer = { id: crypto.randomUUID(), member: b.member, message };
+  const result = await c.env.DB.prepare(`INSERT INTO devotion_prayers (id, week, member, message) SELECT ?, ?, ?, ?
+    WHERE (SELECT COUNT(*) FROM devotion_prayers WHERE week = ? AND member = ?) < 30`).bind(prayer.id, b.week, b.member, message, b.week, b.member).run();
+  return result.meta.changes ? c.json({ prayer }, 201) : bad(c, '한 사람당 한 주에 30개까지 추가할 수 있어요.', 409);
 });
 
-app.patch("/admin/inquiries/:id", ownerOnly, async c => {
-  const id = Number(c.req.param("id"));
-  const row = await c.env.DB.prepare("SELECT * FROM inquiry WHERE id = ?").bind(id).first<{ status: string; assignee: string }>();
-  if (!row) return bad(c, "없는 문의예요", 404);
-  const b = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-  const status = b.status === undefined ? row.status : String(b.status);
-  if (status !== row.status && !canMove(inquiryStatus, row.status, status)) return bad(c, "지금 상태에서는 바꿀 수 없어요", 409);
-  const assignee = b.assignee === undefined ? row.assignee : clean(b.assignee, 40);
-  await c.env.DB.prepare("UPDATE inquiry SET status = ?, assignee = ? WHERE id = ?").bind(status, assignee, id).run();
-  return c.json({ row: await c.env.DB.prepare("SELECT * FROM inquiry WHERE id = ?").bind(id).first() });
+app.put('/devotion/notice', async c => {
+  const password = c.env.NOTICE_EDITOR_PASSWORD;
+  if (!password) return bad(c, '조성희 전용 비밀번호가 아직 설정되지 않았어요.', 403);
+  const header = c.req.header('authorization');
+  const input = header && /^Bearer\s+/i.test(header) ? bearerToken(header) : '';
+  if (!input || input.length > 256) return bad(c, '조성희 전용 비밀번호를 확인해 주세요.', 403);
+  const hash = (value: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  const [actual, expected] = await Promise.all([hash(input), hash(password)]);
+  if (!crypto.subtle.timingSafeEqual(actual, expected)) {
+    if (await rateLimited(c, 'devotion-notice', 8, 600)) return bad(c, '비밀번호를 여러 번 틀렸어요. 잠시 후 다시 시도해 주세요.', 429);
+    return bad(c, '조성희 전용 비밀번호를 확인해 주세요.', 403);
+  }
+  const b = await c.req.json<{ message?: unknown }>().catch(() => null);
+  if (typeof b?.message !== 'string' || b.message.length > 1200) return bad(c, '공지사항을 1,200자 이내로 적어 주세요.');
+  const notice = b.message.trim();
+  await c.env.DB.prepare(`INSERT INTO devotion_notice (id, message) VALUES (1, ?)
+    ON CONFLICT(id) DO UPDATE SET message = excluded.message, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`).bind(notice).run();
+  return c.json({ notice });
 });
 
-app.notFound(c => c.json({ error: "not found" }, 404));
+app.notFound(c => c.json({ error: '찾을 수 없어요.' }, 404));
 app.onError((err, c) => {
   console.error(`[api] ${c.req.method} ${c.req.path} 500\n${describeError(err)}`);
-  return c.json({ error: "잠시 뒤 다시 시도해 주세요" }, 500);
+  return c.json({ error: '잠시 뒤 다시 시도해 주세요.' }, 500);
 });
-
 export default app;

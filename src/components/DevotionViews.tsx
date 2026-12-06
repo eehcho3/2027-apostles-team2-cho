@@ -1,0 +1,69 @@
+import type { CSSProperties } from 'react';
+import { CalendarDays, Check as Tick } from 'lucide-react';
+import { asDate, dateLabel, dateRange, habits, members, percent, shiftDay, shiftMonth, shortDate, weekdays, type Habit, type Member } from '../lib/devotion';
+
+type Lookup = (habit: Habit, day: string, member: Member) => boolean;
+
+export function WeeklyTracker({ name, member, days, has, ready, pending, toggle }: {
+  name: string; member: Member; days: string[]; has: Lookup; ready: boolean;
+  pending: (habit: Habit, day: string) => boolean; toggle: (habit: Habit, day: string, next: boolean) => void;
+}) {
+  const rates = habits.map(habit => percent(days.filter(day => has(habit.id, day, member)).length, habit.goal));
+  return <section className="dev-card">
+    <div className="dev-card-heading"><h2>{name} 님의 경건 트래커</h2><div className="dev-score">주간 종합 달성률<strong>{ready ? `${Math.round(rates.reduce((a, b) => a + b, 0) / habits.length)}%` : '—'}</strong></div></div>
+    <div className="dev-table-wrap"><table className="dev-table dev-week-table">
+      <thead><tr><th scope="col">경건 항목</th>{days.map((day, i) => <th key={day} scope="col" className={i === 0 ? 'dev-sunday' : i === 6 ? 'dev-saturday' : ''}>{weekdays[i]}<small>{shortDate(day)}</small></th>)}</tr></thead>
+      <tbody>{habits.map((habit, i) => <tr key={habit.id}><th scope="row">{habit.name}<span className="dev-rate"><span aria-hidden="true"><i style={{ width: `${rates[i]}%` }} /></span>{ready ? `${rates[i]}%` : '—'}</span></th>
+        {days.map((day, j) => <td key={day}><label className="dev-check"><input type="checkbox" aria-label={`${habit.name} ${shortDate(day)} ${weekdays[j]}요일`} checked={has(habit.id, day, member)} disabled={!ready || pending(habit.id, day)} onChange={e => toggle(habit.id, day, e.target.checked)} /><span aria-hidden="true"><Tick size={15} strokeWidth={3} /></span></label></td>)}
+      </tr>)}</tbody>
+    </table></div>
+  </section>;
+}
+
+export function TeamStatus({ day, today, has, ready, selectDay }: { day: string; today: string; has: Lookup; ready: boolean; selectDay: (index: number) => void }) {
+  const index = asDate(day).getUTCDay();
+  const rows = members.map(member => habits.map(habit => has(habit.id, day, member.id)));
+  const average = percent(rows.flat().filter(Boolean).length, habits.length * members.length);
+  return <section className="dev-card">
+    <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
+    <div className="dev-status-days" role="group" aria-label="현황 날짜 선택">{weekdays.map((label, i) => <button type="button" key={label} aria-pressed={i === index} onClick={() => selectDay(i)}>{label}<small>{shortDate(shiftDay(day, i - index))}</small></button>)}</div>
+    <div className="dev-table-wrap"><table className="dev-table dev-status-table"><thead><tr><th scope="col">이름</th>{habits.map(habit => <th scope="col" key={habit.id} title={habit.name}>{habit.short}</th>)}<th scope="col">당일 %</th></tr></thead>
+      <tbody>{members.map((member, i) => <tr key={member.id}><th scope="row">{member.name}</th>{rows[i].map((checked, j) => <td key={habits[j].id}><span aria-label={!ready ? '불러오는 중' : checked ? '완료' : '미완료'}>{checked ? <Tick className="dev-status-tick" size={18} aria-hidden="true" /> : <span aria-hidden="true">–</span>}</span></td>)}<td><strong>{ready ? `${percent(rows[i].filter(Boolean).length, habits.length)}%` : '—'}</strong></td></tr>)}</tbody>
+    </table></div>
+  </section>;
+}
+
+export function MonthlyProgress({ month, today, name, member, has, ready }: { month: string; today: string; name: string; member: Member; has: Lookup; ready: boolean }) {
+  const last = shiftDay(shiftMonth(month, 1), -1);
+  const days = dateRange(month, Number(last.slice(8)));
+  const elapsed = days.filter(day => day <= today);
+  const leading = (asDate(month).getUTCDay() + 6) % 7;
+  return <section className="dev-month" aria-labelledby="monthly-title">
+    <div className="dev-card-heading dev-month-heading"><div><h2 id="monthly-title"><CalendarDays size={21} aria-hidden="true" /> 월별 진행 현황</h2><p className="dev-muted">{name} 님의 습관별 체크 기록이에요.</p></div></div>
+    <div className="dev-month-grid">{habits.map(habit => {
+      let streak = 0;
+      let best = 0;
+      let count = 0;
+      for (const day of elapsed) {
+        if (has(habit.id, day, member)) { count++; streak++; best = Math.max(streak, best); }
+        else if (day !== today) streak = 0;
+      }
+      return <article key={habit.id} className="dev-card dev-habit-card" style={{ '--habit-color': habit.color } as CSSProperties}>
+        <h3><span aria-hidden="true" />{habit.name}</h3>
+        <dl className="dev-metrics"><div><dt>지금 연속</dt><dd>{ready && elapsed.length ? `${streak}일` : '—'}</dd></div><div><dt>최고 연속</dt><dd>{ready && elapsed.length ? `${best}일` : '—'}</dd></div><div><dt>월간 달성률</dt><dd>{ready && elapsed.length ? `${percent(count, elapsed.length)}%` : '—'}</dd></div></dl>
+        <div className="dev-calendar"><div className="dev-calendar-row" aria-hidden="true">{[...weekdays.slice(1), weekdays[0]].map(label => <span key={label}>{label}</span>)}</div>
+          <ol className="dev-calendar-row" aria-label={`${habit.name} 월간 체크 달력`}>
+            {Array.from({ length: leading }, (_, i) => <li key={`empty-${i}`} aria-hidden="true" className="dev-empty" />)}
+            {days.map(day => {
+              const done = has(habit.id, day, member);
+              const mark = !ready ? '불러오는 중' : done ? '완료' : day > today ? '예정' : '미완료';
+              return <li key={day} data-state={mark} data-today={day === today || undefined} aria-label={`${dateLabel(day)} ${mark}`} title={`${dateLabel(day)} ${mark}`}><span aria-hidden="true">{Number(day.slice(8))}{done && <Tick size={13} />}</span></li>;
+            })}
+          </ol>
+        </div>
+        <p className="dev-muted">{ready ? `이달에 ${count}일 체크했어요.` : '월간 기록을 불러오는 중이에요.'}</p>
+      </article>;
+    })}</div>
+    <p className="dev-month-note">연속 일수는 선택한 달 안에서 셉니다. 달성률은 오늘까지 지난 날짜 중 체크한 날의 비율이에요.</p>
+  </section>;
+}

@@ -1,1 +1,1 @@
-{ "data": { "tables": [] }, "secrets": ["ADMIN_TOKEN"] }
+{ "data": { "tables": ["devotion_checks", "devotion_prayers", "devotion_notice"] }, "secrets": ["NOTICE_EDITOR_PASSWORD"] }
