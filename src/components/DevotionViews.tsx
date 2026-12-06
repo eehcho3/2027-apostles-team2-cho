@@ -1,5 +1,5 @@
-import { CalendarDays, Check as Tick, Flame, TrendingUp, Trophy } from 'lucide-react';
-import { asDate, dateLabel, dateRange, habits, members, percent, shiftDay, shiftMonth, shortDate, weekdays, type Habit, type Member } from '../lib/devotion';
+import { ArrowLeftRight, CalendarDays, Check as Tick, Flame, TrendingUp, Trophy } from 'lucide-react';
+import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekdays, type Habit, type Member } from '../lib/devotion';
 
 type Lookup = (habit: Habit, day: string, member: Member) => boolean;
 const weeklyDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -11,11 +11,15 @@ export function WeeklyTracker({ name, role, member, days, has, ready, pending, t
   const rates = habits.map(habit => percent(days.filter(day => has(habit.id, day, member)).length, habit.goal));
   return <section className="dev-card">
     <div className="dev-card-heading"><div className="dev-tracker-title"><h2>{name} 님의 경건 트래커</h2><span className="dev-role">{role}</span></div><div className="dev-score">주간 종합 달성률<strong>{ready ? `${Math.round(rates.reduce((a, b) => a + b, 0) / habits.length)}%` : '—'}</strong></div></div>
-    <div className="dev-table-wrap dev-week-table-wrap"><table className="dev-table dev-week-table">
+    <p className="dev-week-scroll-hint"><ArrowLeftRight size={14} aria-hidden="true" />요일 칸을 좌우로 밀어 보세요</p>
+    <div className="dev-table-wrap dev-week-table-wrap" role="region" aria-label="주간 경건 체크표" tabIndex={0}><table className="dev-table dev-week-table">
       <thead><tr><th scope="col">경건 항목</th>{days.map((day, i) => <th key={day} scope="col" className={i === 0 ? 'dev-sunday' : i === 6 ? 'dev-saturday' : ''}><span lang="en" translate="no">{weeklyDayLabels[i]}</span><small>{shortDate(day)}</small></th>)}</tr></thead>
-      <tbody>{habits.map((habit, i) => <tr key={habit.id}><th scope="row">{habit.name}<span className="dev-rate"><span aria-hidden="true"><i style={{ width: `${rates[i]}%` }} /></span>{ready ? `${rates[i]}%` : '—'}</span></th>
-        {days.map((day, j) => <td key={day}><label className="dev-check"><input type="checkbox" aria-label={`${habit.name} ${shortDate(day)} ${weekdays[j]}요일`} checked={has(habit.id, day, member)} disabled={!ready || pending(habit.id, day)} onChange={e => toggle(habit.id, day, e.target.checked)} /><span aria-hidden="true"><Tick size={15} strokeWidth={3} /></span></label></td>)}
-      </tr>)}</tbody>
+      <tbody>{habits.map((habit, i) => {
+        const label = habitLabel(habit, member);
+        return <tr key={habit.id}><th scope="row">{label}<span className="dev-rate"><span aria-hidden="true"><i style={{ width: `${rates[i]}%` }} /></span>{ready ? `${rates[i]}%` : '—'}</span></th>
+          {days.map((day, j) => <td key={day}><label className="dev-check"><input type="checkbox" aria-label={`${label} ${shortDate(day)} ${weekdays[j]}요일`} checked={has(habit.id, day, member)} disabled={!ready || pending(habit.id, day)} onChange={e => toggle(habit.id, day, e.target.checked)} /><span aria-hidden="true"><Tick size={15} strokeWidth={3} /></span></label></td>)}
+        </tr>;
+      })}</tbody>
     </table></div>
   </section>;
 }
@@ -43,6 +47,7 @@ export function MonthlyProgress({ month, today, name, member, has, ready }: { mo
   return <section className="dev-month" aria-labelledby="monthly-title">
     <div className="dev-card-heading dev-month-heading"><div><h2 id="monthly-title"><CalendarDays size={21} aria-hidden="true" /> 월별 진행 현황</h2><p className="dev-muted">{name} 님의 습관별 체크 기록이에요.</p></div></div>
     <div className="dev-month-grid">{habits.map(habit => {
+      const label = habitLabel(habit, member);
       let streak = 0;
       let best = 0;
       let count = 0;
@@ -54,8 +59,8 @@ export function MonthlyProgress({ month, today, name, member, has, ready }: { mo
       const markLabel = (day: string, state: string) => `${shortDate(day)} ${state}`;
       return <article key={habit.id} className="dev-card dev-habit-card">
         <div className="dev-habit-heading">
-          <h3><span aria-hidden="true" />{habit.name}</h3>
-          <div className="dev-week-bars" role="img" aria-label={`${habit.name} 최근 7일: ${marks.map(({ day, state }) => markLabel(day, state)).join(', ')}`}>
+          <h3><span aria-hidden="true" />{label}</h3>
+          <div className="dev-week-bars" role="img" aria-label={`${label} 최근 7일: ${marks.map(({ day, state }) => markLabel(day, state)).join(', ')}`}>
             {marks.map(({ day, state }) => <span key={day} aria-hidden="true" data-state={state} title={markLabel(day, state)} />)}
           </div>
         </div>
@@ -65,7 +70,7 @@ export function MonthlyProgress({ month, today, name, member, has, ready }: { mo
           <div><dt><TrendingUp size={16} aria-hidden="true" />{elapsed.length ? `${elapsed.length}일 달성률` : '달성률'}</dt><dd>{ready && elapsed.length ? `${percent(count, elapsed.length)}%` : '—'}</dd></div>
         </dl>
         <div className="dev-calendar"><div className="dev-calendar-row" aria-hidden="true">{[...weekdays.slice(1), weekdays[0]].map(label => <span key={label}>{label}</span>)}</div>
-          <ol className="dev-calendar-row" aria-label={`${habit.name} 월간 체크 달력`}>
+          <ol className="dev-calendar-row" aria-label={`${label} 월간 체크 달력`}>
             {Array.from({ length: leading }, (_, i) => <li key={`empty-${i}`} aria-hidden="true" className="dev-empty" />)}
             {days.map(day => {
               const done = has(habit.id, day, member);

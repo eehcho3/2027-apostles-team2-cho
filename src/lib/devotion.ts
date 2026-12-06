@@ -8,7 +8,7 @@ export const habits = [
   { id: 'worship', name: '공예배 참석', short: '공예배', goal: 1 },
   { id: 'dawn', name: '새벽예배 참석', short: '새기', goal: 1 },
   { id: 'qt', name: '큐티', short: 'Q.T.', goal: 7 },
-  { id: 'prayer', name: '기도 30분', short: '기도', goal: 7 },
+  { id: 'prayer', name: '기도', short: '기도', goal: 7 },
 ] as const;
 export const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 export type Member = typeof members[number]['id'];
@@ -16,6 +16,8 @@ export type Habit = typeof habits[number]['id'];
 export type Check = { member: Member; day: string; habit: Habit };
 export type Prayer = { id: string; member: Member; message: string };
 export type DevotionData = { checks: Check[]; prayers: Prayer[]; notice: string };
+export const habitLabel = (habit: typeof habits[number], member: Member) =>
+  habit.id === 'prayer' ? `기도 ${member === leader.id ? 30 : 10}분` : habit.name;
 
 const dayMs = 86_400_000;
 export const todayKorea = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);

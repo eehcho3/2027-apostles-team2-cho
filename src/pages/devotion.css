@@ -64,7 +64,12 @@
 .dev-table tr:last-child td, .dev-table tbody tr:last-child th { border-bottom: 0; }
 .dev-table thead th { background: #f3f3f3; color: var(--dev-muted); padding-block: 10px; font-weight: 700; }
 .dev-table th:first-child { text-align: left; padding-left: clamp(7px, 2vw, 18px); }
-.dev-week-table th:first-child { width: 30%; border-right: 1px solid var(--dev-line); }
+.dev-week-table-wrap { --dev-habit-col: 30%; overflow-x: auto; scroll-padding-inline-start: var(--dev-habit-col); }
+.dev-week-table-wrap:focus-visible { outline: 2px solid var(--dev-ink); outline-offset: 2px; }
+.dev-week-table { min-width: 480px; border-collapse: separate; border-spacing: 0; }
+.dev-week-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; width: var(--dev-habit-col); border-inline-end: 1px solid var(--dev-line); }
+.dev-week-table tbody th:first-child { background: white; }
+.dev-week-scroll-hint { display: none; }
 .dev-week-table thead th:not(:first-child) { padding-block: 12px; line-height: 1.2; white-space: nowrap; }
 .dev-week-table thead small { margin-top: 5px; }
 .dev-week-table tbody th { padding-block: 10px; font-size: 13px; font-weight: 600; line-height: 1.35; }
@@ -152,12 +157,15 @@
   .dev-week-inner { min-height: 53px; }
   .dev-week-inner strong, .dev-nav a { font-size: 12px; }
   .dev-main { gap: 13px; padding-top: 14px; }
-  .dev-week-table-wrap { margin-inline: -4px; }
-  .dev-week-table th:first-child { width: 34%; padding-inline: 10px; }
+  .dev-week-table-wrap { --dev-habit-col: 122px; margin-inline: -4px; }
+  .dev-week-table th:first-child { padding-inline: 10px; }
   .dev-week-table tbody th { font-size: 12px; }
   .dev-week-table td { height: 53px; }
   .dev-page :is(.dev-prayer-form, .dev-notice-form) :is(input, textarea) { font-size: 16px; }
   .dev-month-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 530px) {
+  .dev-week-scroll-hint { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin: 0 0 6px; color: var(--dev-muted); font-size: 12px; }
 }
 @media (max-width: 480px) {
   .dev-head-inner h1 { font-size: 16px; }
@@ -172,7 +180,4 @@
 @media (max-width: 360px) {
   .dev-head-inner h1 { font-size: 15px; }
   .dev-week-inner .dev-range-day { display: none; }
-  .dev-week-table th:first-child { width: 32%; }
-  .dev-week-table thead th:not(:first-child) { font-size: 11px; letter-spacing: 0; }
-  .dev-week-table thead small { font-size: 9px; }
 }
