@@ -16,7 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_DEVOTION_API_ORIGIN: ${{ vars.DEVOTION_API_ORIGIN }}
+      VITE_DEVOTION_API_ORIGIN: https://vcckcmjrtumdfalxbhra.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vql2JWgjzQbi3uKBIgPjDQ_1Nw9bIQc
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
@@ -27,9 +28,10 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           const origin = process.env.VITE_DEVOTION_API_ORIGIN ?? '';
-          if (!/^https:\/\/[a-z0-9][a-z0-9.-]*$/i.test(origin)) throw new Error('Set DEVOTION_API_ORIGIN to the approved HTTPS storage origin.');
+          const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
+          if (!/^https:\/\/[a-z0-9][a-z0-9.-]*$/i.test(origin) || !key.startsWith('sb_publishable_')) throw new Error('Supabase public API configuration is missing.');
           const page = 'https://eehcho3.github.io';
-          const result = await fetch(`${origin}/functions/v1/devotion/api/devotion?week=2026-12-06&month=2026-12-01`, { headers: { Origin: page }, redirect: 'error', signal: AbortSignal.timeout(10000) });
+          const result = await fetch(`${origin}/functions/v1/devotion/api/devotion?week=2026-12-06&month=2026-12-01`, { headers: { Origin: page, apikey: key }, redirect: 'error', signal: AbortSignal.timeout(10000) });
           if (!result.ok || result.headers.get('access-control-allow-origin') !== page) throw new Error('Shared storage is not reachable from GitHub Pages.');
           const data = await result.json();
           if (!Array.isArray(data.checks) || !Array.isArray(data.prayers) || typeof data.notice !== 'string' || !Array.isArray(data.goals)) throw new Error('Shared storage schema is not ready. Apply the latest Supabase migration and deploy the devotion Edge Function.');
