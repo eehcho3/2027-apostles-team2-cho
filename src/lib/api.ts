@@ -10,7 +10,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     const shared = import.meta.env.MODE === "github-pages";
     const base = shared ? `${import.meta.env.VITE_DEVOTION_API_ORIGIN}/functions/v1/devotion` : "";
-    r = await fetch(`${base}${path}`, { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers ?? {}) } });
+    r = await fetch(`${base}${path}`, { ...init, headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(shared ? { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } : {}), ...(init.headers ?? {}) } });
   } catch {
     throw new ApiError("네트워크에 연결할 수 없어요", 0, true);
   }
