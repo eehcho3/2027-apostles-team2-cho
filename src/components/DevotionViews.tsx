@@ -1,8 +1,16 @@
-import { ArrowLeftRight, CalendarDays, Check as Tick, Flame, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Check as Tick, ChevronLeft, ChevronRight, Flame, TrendingUp, Trophy } from 'lucide-react';
 import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekdays, type Habit, type Member } from '../lib/devotion';
 
 type Lookup = (habit: Habit, day: string, member: Member) => boolean;
 const weeklyDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function MonthControls({ month, setMonth }: { month: string; setMonth: (month: string) => void }) {
+  return <div className="dev-month-controls">
+    <button type="button" aria-label="이전 달" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={17} /></button>
+    <strong>{month.slice(0, 4)}년 {Number(month.slice(5, 7))}월</strong>
+    <button type="button" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={17} /></button>
+  </div>;
+}
 
 export function WeeklyTracker({ name, role, member, days, has, ready, pending, toggle }: {
   name: string; role: string; member: Member; days: string[]; has: Lookup; ready: boolean;
@@ -24,20 +32,42 @@ export function WeeklyTracker({ name, role, member, days, has, ready, pending, t
   </section>;
 }
 
-export function TeamStatus({ day, today, has, ready, selectDay }: { day: string; today: string; has: Lookup; ready: boolean; selectDay: (index: number) => void }) {
+export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth }: {
+  day: string; today: string; has: Lookup; ready: boolean; selectDay: (index: number) => void; month: string; setMonth: (month: string) => void;
+}) {
   const index = asDate(day).getUTCDay();
   const rows = members.map(member => habits.map(habit => has(habit.id, day, member.id)));
   const average = percent(rows.flat().filter(Boolean).length, habits.length * members.length);
+  const last = shiftDay(shiftMonth(month, 1), -1);
+  const monthDays = dateRange(month, Number(last.slice(8))).filter(value => value <= today);
+  const dailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + habits.filter(habit => has(habit.id, value, member.id)).length, 0));
+  const done = dailyTotals.reduce((sum, value) => sum + value, 0);
+  const possible = monthDays.length * members.length * habits.length;
+  const leading = (asDate(month).getUTCDay() + 6) % 7;
   return <section className="dev-card">
     <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
     <div className="dev-status-days" role="group" aria-label="현황 날짜 선택">{weekdays.map((label, i) => <button type="button" key={label} aria-pressed={i === index} onClick={() => selectDay(i)}>{label}<small>{shortDate(shiftDay(day, i - index))}</small></button>)}</div>
     <div className="dev-table-wrap"><table className="dev-table dev-status-table"><thead><tr><th scope="col">이름</th>{habits.map(habit => <th scope="col" key={habit.id} title={habit.name}>{habit.short}</th>)}<th scope="col">당일 %</th></tr></thead>
       <tbody>{members.map((member, i) => <tr key={member.id}><th scope="row">{member.name}</th>{rows[i].map((checked, j) => <td key={habits[j].id}><span aria-label={!ready ? '불러오는 중' : checked ? '완료' : '미완료'}>{checked ? <Tick className="dev-status-tick" size={18} aria-hidden="true" /> : <span aria-hidden="true">–</span>}</span></td>)}<td><strong>{ready ? `${percent(rows[i].filter(Boolean).length, habits.length)}%` : '—'}</strong></td></tr>)}</tbody>
     </table></div>
+    <section className="dev-team-month" aria-labelledby="team-month-title">
+      <div className="dev-card-heading dev-month-heading"><div><h2 id="team-month-title"><CalendarDays size={20} aria-hidden="true" /> 전체 인원 월별 진행 현황</h2><p className="dev-muted">5명 모두의 경건생활 5가지 항목을 합산한 결과예요.</p></div><MonthControls month={month} setMonth={setMonth} /></div>
+      <div className="dev-team-month-summary"><div><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong></div><div><span>완료 체크</span><strong>{ready ? `${done} / ${possible}` : '—'}</strong></div><div><span>참여 인원</span><strong>5명</strong></div></div>
+      <div className="dev-team-calendar" aria-label="전체 인원 월별 경건생활 달성 달력">
+        <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
+        <div className="dev-team-calendar-row">
+          {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
+          {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} title={`${dateLabel(value)}: ${dailyTotals[i]} / 25개 완료`}><strong>{Number(value.slice(8))}</strong><small>{ready ? `${dailyTotals[i]}/25` : '—'}</small></span>)}
+        </div>
+      </div>
+      <p className="dev-month-note">하루 최대 25개 체크(5명 × 5가지 항목)를 기준으로 계산해요. 달력의 날짜별 숫자는 완료한 항목 수예요.</p>
+    </section>
   </section>;
 }
 
-export function MonthlyProgress({ month, today, name, member, has, ready }: { month: string; today: string; name: string; member: Member; has: Lookup; ready: boolean }) {
+export function MonthlyProgress({ month, setMonth, today, name, member, has, ready }: {
+  month: string; setMonth: (month: string) => void; today: string; name: string; member: Member; has: Lookup; ready: boolean;
+}) {
   const last = shiftDay(shiftMonth(month, 1), -1);
   const days = dateRange(month, Number(last.slice(8)));
   const elapsed = days.filter(day => day <= today);
@@ -45,7 +75,7 @@ export function MonthlyProgress({ month, today, name, member, has, ready }: { mo
   const weekEnd = elapsed.at(-1) ?? shiftDay(month, 6);
   const weekDays = dateRange(shiftDay(weekEnd, -6), 7);
   return <section className="dev-month" aria-labelledby="monthly-title">
-    <div className="dev-card-heading dev-month-heading"><div><h2 id="monthly-title"><CalendarDays size={21} aria-hidden="true" /> 월별 진행 현황</h2><p className="dev-muted">{name} 님의 습관별 체크 기록이에요.</p></div></div>
+    <div className="dev-card-heading dev-month-heading"><div><h2 id="monthly-title"><CalendarDays size={21} aria-hidden="true" /> 월별 진행 현황</h2><p className="dev-muted">{name} 님의 습관별 체크 기록이에요.</p></div><MonthControls month={month} setMonth={setMonth} /></div>
     <div className="dev-month-grid">{habits.map(habit => {
       const label = habitLabel(habit, member);
       let streak = 0;
