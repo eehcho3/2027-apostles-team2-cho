@@ -50,10 +50,7 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   const last = shiftDay(shiftMonth(month, 1), -1);
   const monthDays = dateRange(month, Number(last.slice(8)));
   const elapsedDays = monthDays.filter(value => value <= today);
-  const dailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + habits.filter(habit => has(habit.id, value, member.id)).length, 0));
   const calendarDailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + dailyHabits.filter(habit => has(habit.id, value, member.id)).length, 0));
-  const done = dailyTotals.slice(0, elapsedDays.length).reduce((sum, value) => sum + value, 0);
-  const possible = elapsedDays.length * members.length * habits.length;
   const dailyPossible = members.length * dailyHabits.length;
   const leading = asDate(month).getUTCDay();
   return <section className="dev-card">
@@ -74,7 +71,6 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
             </div>
           </div>
         </div>
-        <div className="dev-team-total-rate"><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong><small>선택한 달 1일부터 오늘까지, 전체 인원의 성경·QT·기도·공예배·새기 5가지 항목 완료율이에요.</small></div>
       </div>
     </section>
   </section>;
