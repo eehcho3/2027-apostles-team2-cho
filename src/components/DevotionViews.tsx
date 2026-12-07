@@ -1,5 +1,5 @@
 import { ArrowLeftRight, CalendarDays, Check as Tick, ChevronLeft, ChevronRight, Flame, TrendingUp, Trophy } from 'lucide-react';
-import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekStart, dateRange, weekdays, type Habit, type Member } from '../lib/devotion';
+import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekStart, weekdays, type Habit, type Member } from '../lib/devotion';
 
 type Lookup = (habit: Habit, day: string, member: Member) => boolean;
 const weeklyDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
