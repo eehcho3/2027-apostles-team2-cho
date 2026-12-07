@@ -51,8 +51,10 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   const monthDays = dateRange(month, Number(last.slice(8)));
   const elapsedDays = monthDays.filter(value => value <= today);
   const dailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + habits.filter(habit => has(habit.id, value, member.id)).length, 0));
+  const calendarDailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + dailyHabits.filter(habit => has(habit.id, value, member.id)).length, 0));
   const done = dailyTotals.slice(0, elapsedDays.length).reduce((sum, value) => sum + value, 0);
   const possible = elapsedDays.length * members.length * habits.length;
+  const dailyPossible = members.length * dailyHabits.length;
   const leading = asDate(month).getUTCDay();
   return <section className="dev-card">
     <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
@@ -68,13 +70,12 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
             <div className="dev-team-calendar-row dev-team-calendar-head">{weekdays.map((label, i) => <span key={label} className={i === 0 ? 'dev-sunday' : i === 6 ? 'dev-saturday' : ''}>{label}</span>)}</div>
             <div className="dev-team-calendar-row">
               {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
-              {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${percent(dailyTotals[i], 25)}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
+              {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((calendarDailyTotals[i] / dailyPossible) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${percent(calendarDailyTotals[i], dailyPossible)}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${calendarDailyTotals[i]} / ${dailyPossible}개 완료 (성경·QT·기도)`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(calendarDailyTotals[i], dailyPossible)}%`}</small></span>)}
             </div>
           </div>
         </div>
-        <div className="dev-team-total-rate"><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong></div>
+        <div className="dev-team-total-rate"><span>전체 달성률</span><strong>{ready && possible ? `${percent(done, possible)}%` : '—'}</strong><small>선택한 달 1일부터 오늘까지, 전체 인원의 성경·QT·기도·공예배·새기 5가지 항목 완료율이에요.</small></div>
       </div>
-      <p className="dev-month-note">하루 최대 25개 항목(5명 × 5가지)을 기준으로 날짜별 달성률을 표시해요.</p>
     </section>
   </section>;
 }
