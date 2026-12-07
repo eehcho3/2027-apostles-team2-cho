@@ -329,3 +329,38 @@
 
 /* Calendar fills the available width after removing the overall-rate panel */
 .dev-team-calendar-layout { display: block; }
+
+
+/* Compact horizontally scrollable team status table with a fixed name column */
+.dev-status-table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.dev-status-table {
+  width: max(100%, 482px);
+  min-width: 482px;
+}
+.dev-status-table th:first-child,
+.dev-status-table tbody th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 90px;
+  background: #fff;
+  border-right: 2px solid var(--dev-line);
+  box-shadow: 2px 0 3px #00000008;
+}
+.dev-status-table thead th:first-child {
+  z-index: 3;
+  background: #f3f3f3;
+}
+.dev-status-table th:not(:first-child) {
+  width: 56px;
+}
+@media (max-width: 600px) {
+  .dev-status-table { width: 482px; min-width: 482px; }
+  .dev-status-table th:first-child { width: 90px; }
+  .dev-status-table th:not(:first-child) { width: 56px; }
+}
