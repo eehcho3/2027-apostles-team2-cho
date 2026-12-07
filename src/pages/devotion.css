@@ -323,3 +323,6 @@
   .dev-status-table th:first-child { width: 90px; }
   .dev-status-table th:not(:first-child) { width: 58px; }
 }
+
+.dev-team-total-rate small { max-width: 260px; margin-top: 10px; color: var(--dev-muted); font-size: 12px; line-height: 1.65; text-align: center; }
+@media (max-width: 699px) { .dev-team-total-rate small { max-width: 100%; text-align: right; } }
