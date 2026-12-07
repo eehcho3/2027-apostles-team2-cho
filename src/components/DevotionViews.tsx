@@ -49,7 +49,6 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   });
   const last = shiftDay(shiftMonth(month, 1), -1);
   const monthDays = dateRange(month, Number(last.slice(8)));
-  const elapsedDays = monthDays.filter(value => value <= today);
   const calendarDailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + dailyHabits.filter(habit => has(habit.id, value, member.id)).length, 0));
   const dailyPossible = members.length * dailyHabits.length;
   const leading = asDate(month).getUTCDay();
