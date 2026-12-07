@@ -326,3 +326,6 @@
 
 .dev-team-total-rate small { max-width: 260px; margin-top: 10px; color: var(--dev-muted); font-size: 12px; line-height: 1.65; text-align: center; }
 @media (max-width: 699px) { .dev-team-total-rate small { max-width: 100%; text-align: right; } }
+
+/* Calendar fills the available width after removing the overall-rate panel */
+.dev-team-calendar-layout { display: block; }
