@@ -309,3 +309,17 @@
   .dev-notice-heading-actions { gap: 4px; }
   .dev-notice-heading-actions .dev-outline { padding-inline: 7px; font-size: 11px; }
 }
+
+
+/* Daily and weekly completion columns in team status */
+.dev-status-table th:first-child { width: 17%; }
+.dev-status-table th:not(:first-child) { width: 11.85%; }
+.dev-status-table th.dev-status-rate-start,
+.dev-status-table td.dev-status-rate-start { border-left: 2px solid var(--dev-line); }
+.dev-status-table td strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.dev-status-table .dev-status-rate-start strong { color: var(--dev-accent-text); }
+@media (max-width: 600px) {
+  .dev-status-table { min-width: 520px; }
+  .dev-status-table th:first-child { width: 90px; }
+  .dev-status-table th:not(:first-child) { width: 58px; }
+}
