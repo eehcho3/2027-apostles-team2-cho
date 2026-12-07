@@ -34,7 +34,7 @@ jobs:
           const result = await fetch(`${origin}/functions/v1/devotion/api/devotion?week=2026-12-06&month=2026-12-01`, { headers: { Origin: page, apikey: key }, redirect: 'error', signal: AbortSignal.timeout(10000) });
           if (!result.ok || result.headers.get('access-control-allow-origin') !== page) throw new Error('Shared storage is not reachable from GitHub Pages.');
           const data = await result.json();
-          if (!Array.isArray(data.checks) || !Array.isArray(data.prayers) || typeof data.notice !== 'string' || !Array.isArray(data.goals)) throw new Error('Shared storage schema is not ready. Apply the latest Supabase migration and deploy the devotion Edge Function.');
+          if (!Array.isArray(data.checks) || !Array.isArray(data.prayers) || !Array.isArray(data.notices) || !Array.isArray(data.goals)) throw new Error('Shared storage schema is not ready. Apply the latest Supabase migration and deploy the devotion Edge Function.');
           JS
       - run: npm ci
       - run: npm run build:pages
