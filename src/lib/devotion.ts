@@ -6,7 +6,7 @@ export const leader = members[0];
 export const habits = [
   { id: 'bible', name: '성경읽기', short: '성경', goal: 7 },
   { id: 'worship', name: '공예배 참석', short: '공예배', goal: 1 },
-  { id: 'dawn', name: '새벽예배 참석', short: '새기', goal: 1 },
+  { id: 'dawn', name: '새벽예배 참석', short: '새벽예배', goal: 1 },
   { id: 'qt', name: '큐티', short: 'Q.T.', goal: 7 },
   { id: 'prayer', name: '기도', short: '기도', goal: 7 },
 ] as const;
