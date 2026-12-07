@@ -44,7 +44,7 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   const dailyTotals = monthDays.map(value => members.reduce((sum, member) => sum + habits.filter(habit => has(habit.id, value, member.id)).length, 0));
   const done = dailyTotals.slice(0, elapsedDays.length).reduce((sum, value) => sum + value, 0);
   const possible = elapsedDays.length * members.length * habits.length;
-  const leading = (asDate(month).getUTCDay() + 6) % 7;
+  const leading = asDate(month).getUTCDay();
   return <section className="dev-card">
     <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
     <div className="dev-status-days" role="group" aria-label="현황 날짜 선택">{weekdays.map((label, i) => <button type="button" key={label} aria-pressed={i === index} onClick={() => selectDay(i)}>{label}<small>{shortDate(shiftDay(day, i - index))}</small></button>)}</div>
@@ -56,7 +56,7 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
         <div className="dev-team-calendar-main">
           <div className="dev-team-calendar-heading"><MonthControls month={month} setMonth={setMonth} /></div>
           <div className="dev-team-calendar" aria-label="전체 인원 월별 경건생활 달성 달력">
-            <div className="dev-team-calendar-row dev-team-calendar-head">{['월','화','수','목','금','토','일'].map(label => <span key={label}>{label}</span>)}</div>
+            <div className="dev-team-calendar-row dev-team-calendar-head">{weekdays.map((label, i) => <span key={label} className={i === 0 ? 'dev-sunday' : i === 6 ? 'dev-saturday' : ''}>{label}</span>)}</div>
             <div className="dev-team-calendar-row">
               {Array.from({ length: leading }, (_, i) => <span key={`blank-${i}`} aria-hidden="true" />)}
               {monthDays.map((value, i) => <span key={value} className="dev-team-day" data-level={ready ? Math.min(4, Math.floor((dailyTotals[i] / 25) * 4.99)) : 0} style={{ background: ready && value <= today ? `color-mix(in srgb, var(--dev-accent) ${percent(dailyTotals[i], 25)}%, white)` : undefined }} title={`${dateLabel(value)}: ${value > today ? '예정' : `${dailyTotals[i]} / 25개 완료`}`}><strong>{Number(value.slice(8))}</strong><small>{value > today || !ready ? '—' : `${percent(dailyTotals[i], 25)}%`}</small></span>)}
@@ -76,7 +76,7 @@ export function MonthlyProgress({ month, setMonth, today, name, member, has, rea
   const last = shiftDay(shiftMonth(month, 1), -1);
   const days = dateRange(month, Number(last.slice(8)));
   const elapsed = days.filter(day => day <= today);
-  const leading = (asDate(month).getUTCDay() + 6) % 7;
+  const leading = asDate(month).getUTCDay();
   const weekEnd = elapsed.at(-1) ?? shiftDay(month, 6);
   const weekDays = dateRange(shiftDay(weekEnd, -6), 7);
   return <section className="dev-month" aria-labelledby="monthly-title">
@@ -104,7 +104,7 @@ export function MonthlyProgress({ month, setMonth, today, name, member, has, rea
           <div><dt><Trophy size={16} aria-hidden="true" />최고 연속</dt><dd>{ready && elapsed.length ? `${best}일` : '—'}</dd></div>
           <div><dt><TrendingUp size={16} aria-hidden="true" />{elapsed.length ? `${elapsed.length}일 달성률` : '달성률'}</dt><dd>{ready && elapsed.length ? `${percent(count, elapsed.length)}%` : '—'}</dd></div>
         </dl>
-        <div className="dev-calendar"><div className="dev-calendar-row" aria-hidden="true">{[...weekdays.slice(1), weekdays[0]].map(label => <span key={label}>{label}</span>)}</div>
+        <div className="dev-calendar"><div className="dev-calendar-row" aria-hidden="true">{weekdays.map((label, i) => <span key={label} className={i === 0 ? 'dev-sunday' : i === 6 ? 'dev-saturday' : ''}>{label}</span>)}</div>
           <ol className="dev-calendar-row" aria-label={`${label} 월간 체크 달력`}>
             {Array.from({ length: leading }, (_, i) => <li key={`empty-${i}`} aria-hidden="true" className="dev-empty" />)}
             {days.map(day => {
