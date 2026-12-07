@@ -1,5 +1,5 @@
 import { ArrowLeftRight, CalendarDays, Check as Tick, ChevronLeft, ChevronRight, Flame, TrendingUp, Trophy } from 'lucide-react';
-import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekdays, type Habit, type Member } from '../lib/devotion';
+import { asDate, dateLabel, dateRange, habitLabel, habits, members, percent, shiftDay, shiftMonth, shortDate, weekStart, dateRange, weekdays, type Habit, type Member } from '../lib/devotion';
 
 type Lookup = (habit: Habit, day: string, member: Member) => boolean;
 const weeklyDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,8 +36,17 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   day: string; today: string; has: Lookup; ready: boolean; selectDay: (index: number) => void; month: string; setMonth: (month: string) => void;
 }) {
   const index = asDate(day).getUTCDay();
-  const rows = members.map(member => habits.map(habit => has(habit.id, day, member.id)));
-  const average = percent(rows.flat().filter(Boolean).length, habits.length * members.length);
+  const statusHabits = ['bible', 'qt', 'prayer', 'worship', 'dawn'].map(id => habits.find(habit => habit.id === id)!);
+  const dailyHabits = statusHabits.slice(0, 3);
+  const weekDays = dateRange(weekStart(day), 7);
+  const rows = members.map(member => statusHabits.map(habit => has(habit.id, day, member.id)));
+  const dailyDone = members.reduce((sum, member) => sum + dailyHabits.filter(habit => has(habit.id, day, member.id)).length, 0);
+  const average = percent(dailyDone, dailyHabits.length * members.length);
+  const dailyRates = members.map(member => percent(dailyHabits.filter(habit => has(habit.id, day, member.id)).length, dailyHabits.length));
+  const weeklyRates = members.map(member => {
+    const done = weekDays.reduce((sum, value) => sum + statusHabits.filter(habit => has(habit.id, value, member.id)).length, 0);
+    return percent(done, weekDays.length * statusHabits.length);
+  });
   const last = shiftDay(shiftMonth(month, 1), -1);
   const monthDays = dateRange(month, Number(last.slice(8)));
   const elapsedDays = monthDays.filter(value => value <= today);
@@ -48,8 +57,8 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   return <section className="dev-card">
     <div className="dev-card-heading"><div><h2>조성희 고을 경건현황</h2><p className="dev-muted">당일 기준: {dateLabel(day)} ({weekdays[index]}){day === today ? ' · 오늘' : ''}</p></div><div className="dev-score">당일 팀 평균<strong>{ready ? `${average}%` : '—'}</strong></div></div>
     <div className="dev-status-days" role="group" aria-label="현황 날짜 선택">{weekdays.map((label, i) => <button type="button" key={label} aria-pressed={i === index} onClick={() => selectDay(i)}>{label}<small>{shortDate(shiftDay(day, i - index))}</small></button>)}</div>
-    <div className="dev-table-wrap"><table className="dev-table dev-status-table"><thead><tr><th scope="col">이름</th>{habits.map(habit => <th scope="col" key={habit.id} title={habit.name}>{habit.short}</th>)}<th scope="col">당일 %</th></tr></thead>
-      <tbody>{members.map((member, i) => <tr key={member.id}><th scope="row">{member.name}</th>{rows[i].map((checked, j) => <td key={habits[j].id}><span aria-label={!ready ? '불러오는 중' : checked ? '완료' : '미완료'}>{checked ? <Tick className="dev-status-tick" size={18} aria-hidden="true" /> : <span aria-hidden="true">–</span>}</span></td>)}<td><strong>{ready ? `${percent(rows[i].filter(Boolean).length, habits.length)}%` : '—'}</strong></td></tr>)}</tbody>
+    <div className="dev-table-wrap"><table className="dev-table dev-status-table"><thead><tr><th scope="col">이름</th>{statusHabits.map(habit => <th scope="col" key={habit.id} title={habit.name}>{habit.short}</th>)}<th scope="col" className="dev-status-rate-start">당일 %</th><th scope="col">주간 %</th></tr></thead>
+      <tbody>{members.map((member, i) => <tr key={member.id}><th scope="row">{member.name}</th>{rows[i].map((checked, j) => <td key={statusHabits[j].id}><span aria-label={!ready ? '불러오는 중' : checked ? '완료' : '미완료'}>{checked ? <Tick className="dev-status-tick" size={18} aria-hidden="true" /> : <span aria-hidden="true">–</span>}</span></td>)}<td className="dev-status-rate-start"><strong>{ready ? `${dailyRates[i]}%` : '—'}</strong></td><td><strong>{ready ? `${weeklyRates[i]}%` : '—'}</strong></td></tr>)}</tbody>
     </table></div>
     <section className="dev-team-month" aria-labelledby="team-month-title">
       <div className="dev-team-calendar-layout">
