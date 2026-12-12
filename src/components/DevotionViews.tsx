@@ -44,8 +44,8 @@ export function TeamStatus({ day, today, has, ready, selectDay, month, setMonth 
   const average = percent(dailyDone, dailyHabits.length * members.length);
   const dailyRates = members.map(member => percent(dailyHabits.filter(habit => has(habit.id, day, member.id)).length, dailyHabits.length));
   const weeklyRates = members.map(member => {
-    const done = weekDays.reduce((sum, value) => sum + statusHabits.filter(habit => has(habit.id, value, member.id)).length, 0);
-    return percent(done, weekDays.length * statusHabits.length);
+    const rates = habits.map(habit => percent(weekDays.filter(value => has(habit.id, value, member.id)).length, habit.goal));
+    return Math.round(rates.reduce((sum, rate) => sum + rate, 0) / habits.length);
   });
   const last = shiftDay(shiftMonth(month, 1), -1);
   const monthDays = dateRange(month, Number(last.slice(8)));
